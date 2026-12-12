@@ -23,6 +23,8 @@ const crumb = (label, view, a) => h('button', { class: 'crumb', onclick: () => n
 const nav = (...nodes) => h('nav', { class: 'crumbs', 'aria-label': 'Ruta' }, nodes.flatMap((n, i) => (i ? [h('span', { class: 'crumb-sep', 'aria-hidden': 'true' }, '/'), n] : [n])));
 const more = (items) => h('button', { class: 'btn btn-icon', 'aria-label': 'Más acciones', 'aria-haspopup': 'menu', onclick: (e) => openMenu(e.currentTarget, items) }, icon('more'));
 const withMore = (play, items) => [...play, more(items)];
+/** Álbum de respaldo (canciones sin etiquetas agrupadas por carpeta): `a` es la ruta de la carpeta, no un artista. */
+const byFolder = (a, tracks) => !a || (tracks.length > 0 && tracks.every((t) => !t.tags?.album && !t.tags?.artist));
 
 const TITLES = { albums: 'Álbumes', artists: 'Artistas', genres: 'Géneros', playlists: 'Listas', offline: 'Sin conexión' };
 const COUNTS = { albums: ['álbum', 'álbumes'], artists: ['artista', 'artistas'], genres: ['género', 'géneros'], playlists: ['lista', 'listas'] };
@@ -61,7 +63,7 @@ export function libraryHead({ view, a, b, items, tracks, loading, name }) {
       return { crumbs: nav(crumb('Géneros', 'genres')), title: a, sub: loading ? '' : plural(items.length, 'álbum', 'álbumes'), tools: playButtons((o) => playTagged({ genre: a }, o)) };
     case 'album':
       return {
-        crumbs: a ? nav(crumb('Artistas', 'artists'), crumb(a, 'artist', a)) : nav(crumb('Álbumes', 'albums')), title: b || 'Sin álbum',
+        crumbs: byFolder(a, tracks) ? nav(crumb('Álbumes', 'albums')) : nav(crumb('Artistas', 'artists'), crumb(a, 'artist', a)), title: b || 'Sin álbum',
         sub: loading ? '' : plural(tracks.length, 'canción', 'canciones'),
         tools: tracks.length ? withMore(playButtons((o) => playList(tracks, o)), [
           ...trackSetItems(tracks), 'sep', { label: 'Editar álbum…', icon: 'edit', run: () => editAlbumTags({ artist: a, album: b, tracks }) },

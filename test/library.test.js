@@ -89,3 +89,15 @@ test('una base de datos v2 se migra añadiendo las columnas de etiquetas', async
   db.close();
   fs.rmSync(file, { force: true });
 });
+
+test('dos subcarpetas con el mismo nombre son álbumes distintos (el artista de respaldo es la ruta de la carpeta)', async () => {
+  for (const [parent, name] of [['/Música/Rock', 'CD1'], ['/Música/Jazz', 'CD1']]) await call('POST', '/api/folders', { parent, name });
+  const rock = h.tg.addFile({ folder: folderId('/Música/Rock/CD1'), name: 'r.mp3', size: 20 });
+  const jazz = h.tg.addFile({ folder: folderId('/Música/Jazz/CD1'), name: 'j.mp3', size: 20 });
+  await call('POST', '/api/refresh'); await h.waitSync(); await h.catalog.tagger.promise;
+  const cd1 = (await call('GET', '/api/library/albums')).json.albums.filter((a) => a.album === 'CD1');
+  assert.deepEqual(cd1.map((a) => [a.band, a.tracks]), [['Música/Jazz', 1], ['Música/Rock', 1]]);
+  const tracks = (await call('GET', `/api/library/tracks?artist=${encodeURIComponent('Música/Rock')}&album=CD1`)).json.files;
+  assert.deepEqual(tracks.map((t) => t.id), [rock.id]);
+  assert.ok(jazz.id);
+});
