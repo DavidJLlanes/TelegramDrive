@@ -51,7 +51,7 @@ export class Catalog {
 
   /** Sincroniza con Telegram y, al terminar, lee en segundo plano las etiquetas de los audios nuevos. */
   startSync(options) {
-    return this.syncer.start(options).then(() => { this.tagger.kick(); });
+    return this.syncer.start(options).then(() => { this.tagger.kick({ retrySkipped: true }); });
   }
 
   toDto(row, paths = new Map()) {
