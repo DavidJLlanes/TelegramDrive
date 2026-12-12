@@ -36,11 +36,16 @@ test('las etiquetas se leen en segundo plano y salen en el DTO', async () => {
   assert.equal(stats.tagging.pending, 0);
 });
 
-test('un audio sin etiquetas legibles no rompe nada y no entra en la biblioteca', async () => {
+test('un audio sin etiquetas legibles entra en la biblioteca con su carpeta como álbum', async () => {
   const root = (await call('GET', '/api/list?path=/Música&kind=audio')).json.files;
   assert.equal(root.find((f) => f.name === 'sin-etiquetas.mp3').tags, undefined);
   const all = (await call('GET', '/api/library/tracks')).json.files;
-  assert.equal(all.length, 4);
+  assert.equal(all.length, 5);
+  const album = (await call('GET', '/api/library/albums')).json.albums.find((a) => a.album === 'Música');
+  assert.deepEqual({ band: album.band, tracks: album.tracks }, { band: '', tracks: 1 });
+  const tracks = (await call('GET', `/api/library/tracks?artist=&album=${encodeURIComponent('Música')}`)).json.files;
+  assert.deepEqual(tracks.map((t) => t.name), ['sin-etiquetas.mp3']);
+  assert.equal((await call('GET', '/api/library/artists')).json.artists.length, 2); // sin artista no se inventa uno
 });
 
 test('la cola de una carpeta es recursiva y se ordena por disco y pista', async () => {
@@ -56,7 +61,7 @@ test('artistas, álbumes y géneros se agrupan sin distinguir mayúsculas', asyn
   const artists = (await call('GET', '/api/library/artists')).json.artists;
   assert.deepEqual(artists.map((a) => [a.name.toLowerCase(), a.albums, a.tracks]), [['los fugitivos', 2, 3], ['varios', 1, 1]]);
   const albums = (await call('GET', '/api/library/albums')).json.albums;
-  assert.deepEqual(albums.map((a) => a.album), ['Disco Uno', 'Noche', 'Otro disco']);
+  assert.deepEqual(albums.map((a) => a.album), ['Disco Uno', 'Música', 'Noche', 'Otro disco']);
   assert.equal(albums[0].year, 1999);
   const byBand = (await call('GET', `/api/library/albums?artist=${encodeURIComponent('Los Fugitivos')}`)).json.albums;
   assert.equal(byBand.length, 2);

@@ -30,7 +30,8 @@
     btn.className = 'btn btn-primary';
     btn.textContent = 'Reintentar';
     btn.addEventListener('click', () => { sessionStorage.removeItem(KEY); location.reload(); });
-    root.replaceChildren(msg, btn);
+    root.textContent = ''; // script clásico: sin fill() de core/dom.js
+    root.append(msg, btn);
     root.classList.add('boot-fail-box');
   }
 
