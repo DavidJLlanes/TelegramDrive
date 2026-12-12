@@ -61,7 +61,7 @@ export function libraryHead({ view, a, b, items, tracks, loading, name }) {
       return { crumbs: nav(crumb('Géneros', 'genres')), title: a, sub: loading ? '' : plural(items.length, 'álbum', 'álbumes'), tools: playButtons((o) => playTagged({ genre: a }, o)) };
     case 'album':
       return {
-        crumbs: nav(crumb('Artistas', 'artists'), crumb(a, 'artist', a)), title: b || 'Sin álbum',
+        crumbs: a ? nav(crumb('Artistas', 'artists'), crumb(a, 'artist', a)) : nav(crumb('Álbumes', 'albums')), title: b || 'Sin álbum',
         sub: loading ? '' : plural(tracks.length, 'canción', 'canciones'),
         tools: tracks.length ? withMore(playButtons((o) => playList(tracks, o)), [
           ...trackSetItems(tracks), 'sep', { label: 'Editar álbum…', icon: 'edit', run: () => editAlbumTags({ artist: a, album: b, tracks }) },
