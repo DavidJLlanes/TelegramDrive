@@ -5,7 +5,6 @@ import { icon } from '../core/icons.js';
 import { contentUrl, previewUrl, thumbUrl } from '../core/api.js';
 import { formatBytes } from '../core/format.js';
 import { saveAs } from '../ui/save-as.js';
-import { createFan } from '../ui/fan.js';
 
 let closeActive = null;
 const SWIPE = 60;
@@ -39,7 +38,7 @@ export function openLightbox(file, list = []) {
   };
   const step = (delta) => { if (queue.length > 1) show(index + delta); };
   const onKey = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); if (fan.el.classList.contains('open')) fan.toggle(false); else close(); }
+    if (e.key === 'Escape') { e.preventDefault(); close(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
     if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
   };
@@ -100,20 +99,19 @@ export function openLightbox(file, list = []) {
   }, { passive: true });
   stage.addEventListener('click', (e) => { if (e.target === stage && Date.now() - swipedAt >= 400) close(); });
 
-  // Acciones en el mismo botón flotante que la app (abajo a la derecha): descargar y cerrar
-  const fan = createFan({ label: 'Acciones de la imagen', className: 'fab-overlay', items: [
-    { id: 'download', label: 'Descargar', icon: 'download', run: () => saveAs(queue[index]) },
-    { id: 'close', label: 'Cerrar', icon: 'close', run: () => close() },
-  ] });
+  // Cerrar (esquina superior izquierda) y descargar (esquina superior derecha)
+  const closeBtn = h('button', { class: 'btn-icon lb-corner', type: 'button', 'aria-label': 'Cerrar', title: 'Cerrar', onclick: () => close() }, icon('close'));
+  const saveBtn = h('button', { class: 'btn-icon lb-corner', type: 'button', 'aria-label': 'Descargar', title: 'Descargar', onclick: () => saveAs(queue[index]) }, icon('download'));
+  stage.addEventListener('contextmenu', (e) => e.preventDefault()); // sin menú contextual al mantener pulsado
   const box = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Visor de imágenes' },
-    h('div', { class: 'viewer-bar' }, title),
-    stage, foot, fan.el,
+    h('div', { class: 'viewer-bar' }, closeBtn, title, saveBtn),
+    stage, foot,
     queue.length > 1 && h('button', { class: 'lb-nav lb-prev', type: 'button', 'aria-label': 'Anterior', onclick: () => step(-1) }, icon('chevronLeft')),
     queue.length > 1 && h('button', { class: 'lb-nav lb-next', type: 'button', 'aria-label': 'Siguiente', onclick: () => step(1) }, icon('chevronRight')));
   closeActive = close;
   document.body.append(box);
   document.body.style.overflow = 'hidden';
   document.addEventListener('keydown', onKey);
-  fan.main.focus({ preventScroll: true });
+  closeBtn.focus({ preventScroll: true });
   show(index);
 }
