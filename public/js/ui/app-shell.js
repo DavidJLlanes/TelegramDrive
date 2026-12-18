@@ -58,10 +58,14 @@ export function renderShell(root, { onLogout }) {
   };
   let busy = screenBusy(appState.get());
   let staggerTimer = 0;
+  let skeletonAt = 0;
   watchScreen(explorer, (s) => {
     const was = busy; busy = screenBusy(s);
+    // Entrada escalonada solo si el esqueleto llegó a verse (no con la lista guardada, que aparece al instante)
+    const seen = skeletonAt && performance.now() - skeletonAt > 150;
     paint(s);
-    if (was && !busy && !transitioning()) { // los datos llegaron tras el esqueleto: entrada escalonada (solo esta vez)
+    skeletonAt = explorer.querySelector('.skeleton') ? (skeletonAt || performance.now()) : 0;
+    if (was && !busy && seen && !transitioning()) { // los datos llegaron tras el esqueleto: entrada escalonada (solo esta vez)
       explorer.classList.add('stagger');
       clearTimeout(staggerTimer); staggerTimer = setTimeout(() => explorer.classList.remove('stagger'), 900);
     }

@@ -5,6 +5,7 @@ import { toastError } from '../ui/toast.js';
 import { loadLibrary } from './library.js';
 import { loadTrash } from './trash.js';
 import { loadPage } from './page.js';
+import { cachedList, storeList } from './list-cache.js';
 
 let token = 0;
 /** Invalida las cargas en curso (la última navegación gana, sea carpeta o biblioteca). */
@@ -15,10 +16,19 @@ const PAGE = 300;
 
 export async function loadPath(path = appState.get().path) {
   const mine = nextToken();
-  appState.set({ section: 'files', selected: [], path, loading: true, loadingMore: false, query: '', results: null });
+  const { sort } = appState.get();
+  const cached = cachedList(path, sort); // lo último visto se pinta ya, sin esqueleto ni parpadeo
+  appState.set({ section: 'files', selected: [], path, loadingMore: false, query: '', results: null,
+    ...(cached ? { folders: cached.folders, files: cached.files, total: cached.total, loading: false } : { loading: true }) });
   try {
-    const data = await api.list(path, { sort: appState.get().sort, limit: PAGE });
+    const data = await api.list(path, { sort, limit: PAGE });
     if (mine !== token) return;
+    const changed = storeList(data.path, sort, data);
+    // Igual que lo ya pintado: no se toca nada (ni se rehacen las tarjetas)
+    if (cached && !changed && data.path === path && data.files.length <= cached.files.length) {
+      api.folders().then(({ folders }) => appState.set({ folderPaths: folders })).catch(() => {});
+      return;
+    }
     appState.set({ path: data.path, folders: data.folders, files: data.files, total: data.total, loading: false });
     api.folders().then(({ folders }) => appState.set({ folderPaths: folders })).catch(() => {});
   } catch (err) {

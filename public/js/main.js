@@ -17,6 +17,7 @@ import { enableDropZone } from './features/uploads/index.js';
 import { registerServiceWorker } from './pwa/register.js';
 import './pwa/no-zoom.js';
 import './pwa/global-errors.js';
+import { clearListCache } from './core/list-cache.js';
 
 const root = document.getElementById('app');
 let started = false;
@@ -28,13 +29,14 @@ const hint = (on) => { try { if (on) localStorage.setItem(AUTH_HINT, '1'); else 
 const hinted = () => { try { return localStorage.getItem(AUTH_HINT) === '1'; } catch { return false; } };
 
 function showLogin() {
+  clearListCache();
   hint(false); shellShown = false;
   appState.set({ loading: true });
   renderLogin(root, start);
 }
 
 async function logout({ wipe = false } = {}) {
-  hint(false);
+  hint(false); clearListCache();
   await api.logout().catch(() => {});
   if (wipe) {
     await removeOffline(offlineTracks().map((t) => t.id)).catch(() => {});
