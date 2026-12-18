@@ -102,9 +102,33 @@ function viaSheet(file) {
     .catch((err) => { if (err.name !== 'AbortError') { status.textContent = err.message; } });
 }
 
+// Móvil: el original ya descargado en memoria (solo el del visor abierto) para abrir la hoja del sistema al instante.
+// iOS exige que navigator.share se llame dentro del toque: por eso no se puede pedir el archivo después del toque.
+let ready = null; // { id, blob }
+let pending = null;
+
+/** Descarga por adelantado el archivo que se está viendo (solo móvil con hoja de compartir). */
+export function prefetchSave(file) {
+  if (!isTouch() || !canShare(file) || ready?.id === file.id || pending?.id === file.id) return;
+  ready = null;
+  const job = { id: file.id };
+  pending = job;
+  fetchFile(file).then(readOk).then((res) => readBlob(file, res, () => {}))
+    .then((blob) => { if (pending === job) ready = { id: file.id, blob }; })
+    .catch(() => {})
+    .finally(() => { if (pending === job) pending = null; });
+}
+
 /** Punto de entrada: elige el mejor método según el dispositivo. */
 export async function saveAs(file) {
   try {
+    if (isTouch() && ready?.id === file.id && navigator.share) {
+      // Sin esperas antes de abrir la hoja: se llama dentro del toque del usuario
+      const blob = ready.blob;
+      navigator.share({ files: [new File([blob], file.name, { type: blob.type })] })
+        .catch((err) => { if (err.name !== 'AbortError') download(file); });
+      return undefined;
+    }
     if (!isTouch() && typeof window.showSaveFilePicker === 'function') return await viaPicker(file);
     if (isTouch() && canShare(file)) return viaSheet(file);
   } catch (err) { toastError(err); return undefined; }

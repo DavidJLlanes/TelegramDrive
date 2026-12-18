@@ -4,7 +4,7 @@ import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { contentUrl, previewUrl, thumbUrl } from '../core/api.js';
 import { formatBytes } from '../core/format.js';
-import { saveAs } from '../ui/save-as.js';
+import { saveAs, prefetchSave } from '../ui/save-as.js';
 
 let closeActive = null;
 const SWIPE = 60;
@@ -74,6 +74,7 @@ export function openLightbox(file, list = []) {
     };
     placeholder.src = thumbUrl(f.id);
     img.src = previewUrl(f.id);
+    prefetchSave(f);
   };
   img.onclick = () => {
     if (Date.now() - swipedAt < 400) return;
