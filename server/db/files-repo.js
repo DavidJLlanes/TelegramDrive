@@ -46,7 +46,8 @@ export class FilesRepo {
   /** Busca por nombre de archivo y por etiquetas (título, artista, álbum). */
   search(query, limit) {
     const like = `%${searchKey(query).replace(/[\\%_]/g, '\\$&')}%`;
-    return this.db.stmt(`SELECT ${COLS} FROM files WHERE hidden = 0 AND (key LIKE ? ESCAPE '\\' OR tkey LIKE ? ESCAPE '\\') LIMIT ?`).all(like, like, limit);
+    // Solo por nombre de archivo: la búsqueda por etiquetas está en la biblioteca (artistas, álbumes, géneros)
+    return this.db.stmt(`SELECT ${COLS} FROM files WHERE hidden = 0 AND key LIKE ? ESCAPE '\\' LIMIT ?`).all(like, limit);
   }
 
   rename(id, name) {

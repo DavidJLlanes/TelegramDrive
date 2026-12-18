@@ -17,7 +17,7 @@ test('listas y etiquetas rechazan o ignoran valores que no son del tipo esperado
   const l = (await call('POST', '/api/playlists', { name: 'ok', ids: [file.id] })).json;
   assert.equal((await call('PATCH', `/api/playlists/${l.id}`, { add: 'no' })).res.status, 200);
   await call('PATCH', `/api/files/${file.id}/tags`, { title: { a: 1 }, album: 'Bueno' });
-  const t = (await call('GET', '/api/search?q=bueno')).json.files[0].tags;
+  const t = h.catalog.getFile(file.id).tags;
   assert.equal(t.album, 'Bueno');
   assert.notEqual(t.title, '[object Object]');
 });
@@ -65,12 +65,12 @@ test('el reetiquetado masivo permite vaciar un campo, y quitar una corrección d
   const r = await call('POST', '/api/library/retag', { filter: { artist: 'Quien' }, set: { genre: '' } });
   assert.equal(r.res.status, 202);
   for (let i = 0; i < 100 && h.catalog.retag.state().running; i += 1) await new Promise((ok) => setTimeout(ok, 50));
-  assert.equal((await call('GET', '/api/search?q=cual')).json.files[0].tags.genre, '');
+  assert.equal(h.catalog.getFile(song.id).tags.genre, '');
   await call('PATCH', `/api/files/${song.id}/tags`, { album: 'Temporal' });
-  assert.equal((await call('GET', '/api/search?q=temporal')).json.files.length, 1);
+  assert.equal(h.catalog.getFile(song.id).tags.album, 'Temporal');
   h.tg.messages.get(song.id).message = h.tg.messages.get(song.id).message.replace(/,"m":\{.*\}\}$/, '}');
   await call('POST', '/api/refresh'); await h.waitSync();
-  assert.equal((await call('GET', '/api/search?q=temporal')).json.files.length, 0);
+  assert.notEqual(h.catalog.getFile(song.id).tags?.album, 'Temporal');
 });
 
 // --- orden de reproducción por carpeta y edición de etiquetas por selección ---

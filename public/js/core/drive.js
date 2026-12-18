@@ -67,6 +67,7 @@ export function search(query) {
   clearTimeout(searchTimer);
   const q = query.trim();
   appState.set({ query });
+  if (appState.get().section === 'library') return; // la biblioteca filtra su propia lista por etiquetas (ui/library-filter.js)
   if (q.length < 2) { appState.set({ results: null }); return; }
   searchTimer = setTimeout(async () => {
     try {

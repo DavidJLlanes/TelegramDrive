@@ -10,6 +10,7 @@ import { albumCard, artistCard, genreCard, playlistCard, coverImage } from './ca
 import { trackList } from './track-list.js';
 import { toastError } from './toast.js';
 import { emptyBlock, skeletons } from './empty.js';
+import { libraryQuery, filterItems, filterTracks } from './library-filter.js';
 
 function albumHero(tracks) {
   const first = tracks[0];
@@ -48,18 +49,25 @@ function playlistMenu(lib) {
   };
 }
 
+const noMatch = (query) => h('div', { class: 'empty' }, icon('search'), h('strong', {}, 'Sin coincidencias'), h('span', {}, `Ninguna etiqueta coincide con «${query.trim()}».`));
+
 export function renderLibrary(container) {
   const s = appState.get();
   const { lib } = s;
   clear(container);
   if (lib.loading) { container.append(h('div', { class: 'cards' }, skeletons('tile'))); return; }
+  const q = libraryQuery(s.query);
   if (['album', 'playlist', 'offline'].includes(lib.view)) {
     if (!lib.tracks.length) { container.append(emptyState(lib.view, s.stats?.tagging)); return; }
+    const tracks = filterTracks(lib.tracks, q);
+    if (!tracks.length) { container.append(noMatch(s.query)); return; }
     const extra = lib.view === 'playlist' ? playlistMenu(lib) : undefined;
-    container.append(...(lib.view === 'album' ? [albumHero(lib.tracks)] : []), trackList(lib.tracks, { playingId: s.playingId, extraMenu: extra }));
+    container.append(...(lib.view === 'album' && !q ? [albumHero(lib.tracks)] : []), trackList(tracks, { playingId: s.playingId, extraMenu: extra }));
     return;
   }
   if (!lib.items.length) { container.append(emptyState(lib.view, s.stats?.tagging)); return; }
+  const items = filterItems(lib.view, lib.items, q);
+  if (!items.length) { container.append(noMatch(s.query)); return; }
   const make = { artists: artistCard, genres: genreCard, playlists: playlistCard, artist: (a) => albumCard(a, { showArtist: false }) }[lib.view] ?? albumCard;
-  container.append(h('div', { class: 'cards' }, lib.items.map(make)));
+  container.append(h('div', { class: 'cards' }, items.map(make)));
 }

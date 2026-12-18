@@ -25,10 +25,11 @@ before(async () => {
 });
 after(() => h.close());
 
-test('la búsqueda encuentra por título, artista y álbum', async () => {
-  assert.deepEqual((await call('GET', '/api/search?q=azul')).json.files.map((f) => f.id), [ids.c]);
-  assert.equal((await call('GET', '/api/search?q=trio')).json.files.length, 1); // sin acentos
-  assert.equal((await call('GET', '/api/search?q=autopista')).json.files.length, 2);
+test('la búsqueda general mira solo el nombre del archivo, no las etiquetas', async () => {
+  assert.deepEqual((await call('GET', '/api/search?q=c.mp3')).json.files.map((f) => f.id), [ids.c]);
+  assert.equal((await call('GET', '/api/search?q=azul')).json.files.length, 0);      // título
+  assert.equal((await call('GET', '/api/search?q=trio')).json.files.length, 0);      // artista
+  assert.equal((await call('GET', '/api/search?q=autopista')).json.files.length, 0); // álbum
 });
 
 test('papelera de archivos: se oculta, se restaura y conserva sus correcciones', async () => {
@@ -50,12 +51,12 @@ test('corregir etiquetas edita el pie del mensaje y sobrevive a una reconstrucci
   assert.match(h.tg.messages.get(ids.a).message, /"m":\{/);
   await call('POST', '/api/refresh');
   await h.waitSync();
-  const t = (await call('GET', '/api/search?q=primera')).json.files[0].tags;
+  const t = h.catalog.getFile(ids.a).tags;
   assert.equal(t.album, 'Autopista (1978)');
   assert.equal(t.track, 7);
   assert.equal(t.title, 'Primera');                       // lo no corregido sigue siendo el del archivo
   await call('PATCH', `/api/files/${ids.a}/tags`, { album: '', track: '' });   // quitar la corrección
-  assert.equal((await call('GET', '/api/search?q=primera')).json.files[0].tags.album, 'Autopista');
+  assert.equal(h.catalog.getFile(ids.a).tags.album, 'Autopista');
 });
 
 test('fusionar artistas: renombrar "Faroles, Los" a "Los Faroles" en todas sus canciones', async () => {
