@@ -15,6 +15,15 @@ import { createSelectionBar } from './selection-bar.js';
 import { renderPage } from './page-view.js';
 import { showPruneGuard } from './prune-guard.js';
 
+// Lo que no cambia el contenido de la vista: estadísticas (salvo el progreso de etiquetas en la biblioteca), árbol lateral y aviso sin conexión.
+const IGNORED = new Set(['stats', 'offline', 'folderPaths']); // folderPaths: solo lo usa el árbol lateral
+function sameContent(last, s, render) {
+  if (!last || last.render !== render) return false;
+  const prev = last.s;
+  for (const k of new Set([...Object.keys(prev), ...Object.keys(s)])) if (!IGNORED.has(k) && prev[k] !== s[k]) return false;
+  return render !== renderLibrary || JSON.stringify(prev.stats?.tagging) === JSON.stringify(s.stats?.tagging);
+}
+
 export function renderShell(root, { onLogout }) {
   const syncNote = h('p', { class: 'sync-note', role: 'status' });
   const explorer = h('div', { class: 'content' });
@@ -23,6 +32,7 @@ export function renderShell(root, { onLogout }) {
   const main = h('main', { class: 'main' }, createMobileNav(), banner, syncNote, createPageHeader(), explorer, foot);
   fill(root, h('div', { class: 'shell' }, createSidebar(), h('div', { class: 'column' }, h('div', { class: 'head' }, renderTopbar({ onLogout }), renderSearchBar()), main), createSelectionBar(), createFab()));
 
+  let lastPaint = null;
   const paint = (s) => {
     const sync = s.stats?.sync;
     syncNote.hidden = !(sync?.running || sync?.error);
@@ -42,7 +52,8 @@ export function renderShell(root, { onLogout }) {
       syncNote.textContent = `Actualizando etiquetas… quedan ${s.stats.retag.pending ?? 0}.`;
     }
     const render = s.results !== null ? renderExplorer : s.section === 'library' ? renderLibrary : s.section === 'trash' ? renderTrash : s.section === 'page' ? renderPage : renderExplorer;
-    render(explorer);
+    if (!sameContent(lastPaint, s, render)) render(explorer); // sin rehacer las tarjetas si su contenido no cambió (evita parpadeos)
+    lastPaint = { s, render };
     foot.textContent = s.stats ? `${s.stats.files} archivos en Telegram (${formatBytes(s.stats.bytes)})` : '';
   };
   let busy = screenBusy(appState.get());

@@ -4,7 +4,9 @@ import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { contentUrl, previewUrl, thumbUrl } from '../core/api.js';
 import { formatBytes } from '../core/format.js';
-import { saveAs, prefetchSave } from '../ui/save-as.js';
+import { saveAs, prefetchSave, savedBlob, shareBlob, sharesFiles } from '../ui/save-as.js';
+import { download } from '../ui/download.js';
+import { toast } from '../ui/toast.js';
 
 let closeActive = null;
 const SWIPE = 60;
@@ -74,6 +76,7 @@ export function openLightbox(file, list = []) {
     };
     placeholder.src = thumbUrl(f.id);
     img.src = previewUrl(f.id);
+    saveBtn.classList.remove('busy', 'armed');
     prefetchSave(f);
   };
   img.onclick = () => {
@@ -102,7 +105,25 @@ export function openLightbox(file, list = []) {
 
   // Cerrar (esquina superior izquierda) y descargar (esquina superior derecha)
   const closeBtn = h('button', { class: 'btn-icon lb-corner', type: 'button', 'aria-label': 'Cerrar', title: 'Cerrar', onclick: () => close() }, icon('close'));
-  const saveBtn = h('button', { class: 'btn-icon lb-corner', type: 'button', 'aria-label': 'Descargar', title: 'Descargar', onclick: () => saveAs(queue[index]) }, icon('download'));
+  const saveBtn = h('button', { class: 'btn-icon lb-corner', type: 'button', 'aria-label': 'Descargar', title: 'Descargar', onclick: () => save() }, icon('download'));
+  // Móvil: siempre la hoja del sistema, sin diálogo. Si la imagen aún se descarga, el botón gira y se abre al terminar;
+  // si iOS ya no acepta abrirla sin un toque nuevo, el botón queda resaltado: un segundo toque la abre al instante.
+  const save = async () => {
+    const f = queue[index];
+    if (!sharesFiles(f)) return saveAs(f);
+    const ready = savedBlob(f);
+    const share = (blob) => shareBlob(f, blob).then(() => saveBtn.classList.remove('armed'), (err) => {
+      if (err.name === 'NotAllowedError') { saveBtn.classList.add('armed'); toast('Imagen lista: toca de nuevo para guardarla'); } else if (err.name !== 'AbortError') download(f);
+    });
+    if (ready) return share(ready);
+    if (saveBtn.classList.contains('busy')) return undefined;
+    saveBtn.classList.add('busy');
+    try {
+      const blob = await prefetchSave(f);
+      if (queue[index] === f && closeActive === close) await share(blob);
+    } catch { download(f); } finally { saveBtn.classList.remove('busy'); }
+    return undefined;
+  };
   stage.addEventListener('contextmenu', (e) => e.preventDefault()); // sin menú contextual al mantener pulsado
   const box = h('div', { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Visor de imágenes' },
     h('div', { class: 'viewer-bar' }, closeBtn, title, saveBtn),

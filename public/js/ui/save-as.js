@@ -102,33 +102,39 @@ function viaSheet(file) {
     .catch((err) => { if (err.name !== 'AbortError') { status.textContent = err.message; } });
 }
 
-// Móvil: el original ya descargado en memoria (solo el del visor abierto) para abrir la hoja del sistema al instante.
-// iOS exige que navigator.share se llame dentro del toque: por eso no se puede pedir el archivo después del toque.
-let ready = null; // { id, blob }
-let pending = null;
+// Móvil: el original del visor abierto se descarga por adelantado para abrir la hoja del sistema (Fotos, Archivos…)
+// directamente, sin diálogo intermedio. iOS exige que navigator.share se llame dentro del toque.
+let job = null; // { id, blob, promise }
 
-/** Descarga por adelantado el archivo que se está viendo (solo móvil con hoja de compartir). */
+/** ¿Este dispositivo guarda con la hoja de compartir del sistema? */
+export const sharesFiles = (file) => isTouch() && typeof navigator.share === 'function' && canShare(file);
+
+/** Descarga por adelantado el archivo que se está viendo. Devuelve una promesa con el Blob. */
 export function prefetchSave(file) {
-  if (!isTouch() || !canShare(file) || ready?.id === file.id || pending?.id === file.id) return;
-  ready = null;
-  const job = { id: file.id };
-  pending = job;
-  fetchFile(file).then(readOk).then((res) => readBlob(file, res, () => {}))
-    .then((blob) => { if (pending === job) ready = { id: file.id, blob }; })
-    .catch(() => {})
-    .finally(() => { if (pending === job) pending = null; });
+  if (!sharesFiles(file)) return null;
+  if (job?.id === file.id) return job.promise;
+  const current = { id: file.id, blob: null };
+  current.promise = fetchFile(file).then(readOk).then((res) => readBlob(file, res, () => {}))
+    .then((blob) => { current.blob = blob; return blob; })
+    .catch((err) => { if (job === current) job = null; throw err; });
+  current.promise.catch(() => {});
+  job = current;
+  return current.promise;
+}
+
+/** Blob listo (o null) para abrir la hoja al instante. */
+export const savedBlob = (file) => (job?.id === file.id ? job.blob : null);
+
+/** Abre la hoja del sistema con el archivo ya descargado. Rechaza con NotAllowedError si iOS ya no considera válido el toque. */
+export function shareBlob(file, blob) {
+  return navigator.share({ files: [new File([blob], file.name, { type: blob.type })] });
 }
 
 /** Punto de entrada: elige el mejor método según el dispositivo. */
 export async function saveAs(file) {
   try {
-    if (isTouch() && ready?.id === file.id && navigator.share) {
-      // Sin esperas antes de abrir la hoja: se llama dentro del toque del usuario
-      const blob = ready.blob;
-      navigator.share({ files: [new File([blob], file.name, { type: blob.type })] })
-        .catch((err) => { if (err.name !== 'AbortError') download(file); });
-      return undefined;
-    }
+    const blob = savedBlob(file);
+    if (blob) { shareBlob(file, blob).catch((err) => { if (err.name !== 'AbortError') download(file); }); return undefined; }
     if (!isTouch() && typeof window.showSaveFilePicker === 'function') return await viaPicker(file);
     if (isTouch() && canShare(file)) return viaSheet(file);
   } catch (err) { toastError(err); return undefined; }
