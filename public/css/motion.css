@@ -101,9 +101,8 @@ html[data-nav="morph"]::view-transition-new(root) { animation: vt-fade-in-plain 
 @keyframes sheet-out { to { transform: translateY(100%); } }
 
 /* ===== Apertura de la app: entrada suave (sin «golpe» al aparecer) ===== */
-.shell, .login { animation: app-in 0.42s var(--out) both; }
-.shell .head { animation: app-head-in 0.5s var(--out) both; }
+/* La app aparece tal cual, sin fundido (un fundido al abrir se percibe como parpadeo); solo el acceso entra suave */
+.login { animation: app-in 0.42s var(--out) both; }
 @keyframes app-in { from { opacity: 0; } }
-@keyframes app-head-in { from { opacity: 0; transform: translateY(-6px); } }
 html.app-leaving body { opacity: 0; transition: opacity 0.16s ease; }
-@media (prefers-reduced-motion: reduce) { .shell, .login, .shell .head { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .login { animation: none; } }
