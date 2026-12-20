@@ -18,6 +18,7 @@ import { registerServiceWorker } from './pwa/register.js';
 import './pwa/no-zoom.js';
 import './pwa/global-errors.js';
 import { clearListCache } from './core/list-cache.js';
+import { restoreLastPlace, trackPlace, restoreScroll, forgetPlace } from './pwa/relaunch.js';
 
 const root = document.getElementById('app');
 let started = false;
@@ -29,7 +30,7 @@ const hint = (on) => { try { if (on) localStorage.setItem(AUTH_HINT, '1'); else 
 const hinted = () => { try { return localStorage.getItem(AUTH_HINT) === '1'; } catch { return false; } };
 
 function showLogin() {
-  clearListCache();
+  clearListCache(); forgetPlace();
   hint(false); shellShown = false;
   appState.set({ loading: true });
   renderLogin(root, start);
@@ -63,10 +64,14 @@ function start() {
     onRoute(openRoute);
   }
   openRoute(currentRoute());
+  trackPlace();
+  restoreScroll(lastY);
   watchSync();
   resumeSession();
   runAppStart();
 }
+
+const lastY = restoreLastPlace(); // antes de leer la ruta: si el sistema cerró la app, se vuelve donde estabas
 
 async function boot() {
   registerServiceWorker();

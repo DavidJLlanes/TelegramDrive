@@ -30,9 +30,12 @@ function settle(ms) {
 const stage = () => [document.querySelector('.page-head'), document.querySelector('.content')].filter(Boolean);
 const shift = (dir, px) => (dir === 'forward' ? px : dir === 'back' ? -px : 0);
 
+const BOOT_MS = 1200;
+
 async function screenSwap(fn, from, to) {
   if (batch) { batch.push(fn); return; }
-  if (running || reduced()) { fn(); return; }
+  // Al arrancar (o al relanzar la app en una subcarpeta) la vista aparece tal cual, sin deslizarse
+  if (running || reduced() || performance.now() < BOOT_MS) { fn(); return; }
   batch = [fn];
   running = true;
   const dir = screenDirection(from, to);
