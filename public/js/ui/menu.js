@@ -57,14 +57,15 @@ function sheetItems(items) {
 
 function openSheet(content, head, role = 'menu') {
   const grab = h('div', { class: 'sheet-top' }, h('i', { class: 'sheet-grab', 'aria-hidden': 'true' }),
-    head ? h('div', { class: 'sheet-head' }, head.art ? h('div', { class: 'sheet-art' }, head.art) : null,
+    head?.title ? h('div', { class: 'sheet-head' }, head.art ? h('div', { class: 'sheet-art' }, head.art) : null,
       h('div', { class: 'sheet-names' }, h('strong', {}, head.title), head.sub ? h('span', {}, head.sub) : null)) : null);
-  const sheet = h('div', { class: 'menu sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': head?.title ?? 'Opciones', tabindex: -1 }, grab,
+  const sheet = h('div', { class: 'menu sheet', tabindex: -1 }, grab,
     h('div', { class: 'sheet-body', role: role === 'menu' ? 'menu' : null }, content));
-  const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => e.target === wrap && closeMenu() }, sheet);
+  const wrap = h('div', { class: `sheet-wrap${head?.dock ? ' docked' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': head?.title ?? 'Opciones', onclick: (e) => e.target === wrap && closeMenu() }, sheet,
+    head?.dock ? h('button', { class: 'tab sheet-dock', type: 'button', onclick: closeMenu }, h('span', { class: 'tab-ico' }, icon('close')), h('span', { class: 'tab-label' }, 'Cerrar')) : null);
   document.body.append(wrap);
   dragToClose(sheet, grab, closeMenu);
-  trapFocus(sheet);
+  trapFocus(wrap);
   sheet.focus({ preventScroll: true });
   return wrap;
 }
@@ -92,7 +93,7 @@ function begin(anchor) {
 /**
  * items: [{ label, icon, run, danger, checked, quick, more }] | 'sep'. Se ancla al botón `anchor`; volver a pulsarlo lo cierra.
  * Solo en la hoja del móvil: `quick` (texto corto) lo sube a la fila de accesos rápidos, `more` lo guarda en «Más opciones»
- * y `head` ({ title, sub, art }) es la cabecera.
+ * y `head` ({ title, sub, art }) es la cabecera; `head.dock` pone «Cerrar» justo donde está el botón «Menú» de la barra inferior.
  */
 export function openMenu(anchor, items, head) {
   if (!begin(anchor)) return;

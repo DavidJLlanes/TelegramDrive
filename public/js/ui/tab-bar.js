@@ -25,7 +25,7 @@ function press(tab) {
 export function createTabBar({ onLogout }) {
   const el = h('nav', { class: 'tab-bar', 'aria-label': 'Secciones principales' });
   let shown;
-  const menu = h('button', { class: 'tab tab-menu', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openAppMenu(menu, onLogout) },
+  const menu = h('button', { class: 'tab tab-menu', type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => openAppMenu(menu, onLogout, { dock: true }) },
     h('span', { class: 'tab-ico' }, menuLines()), h('span', { class: 'tab-label' }, 'Menú'));
   const paint = (s) => {
     const active = sectionOf(s);

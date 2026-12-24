@@ -18,7 +18,7 @@ const sync = async () => {
   try { await api.refresh(); toast('Sincronizando con Telegram…'); watchSync(); } catch (e) { toastError(e); }
 };
 /** Abre el menú junto a `anchor` (como hoja en el móvil); volver a pulsarlo lo cierra. */
-export const openAppMenu = (anchor, onLogout) => openMenu(anchor, [
+export const openAppMenu = (anchor, onLogout, head) => openMenu(anchor, [
   { label: 'Sincronizar con Telegram', icon: 'refresh', run: sync },
   { label: 'Subir carpeta', icon: 'folderPlus', run: () => pickFiles({ directory: true }) },
   { label: 'Enlaces compartidos', icon: 'link', run: manageShares },
@@ -29,7 +29,7 @@ export const openAppMenu = (anchor, onLogout) => openMenu(anchor, [
   'sep',
   { label: 'Cerrar sesión', icon: 'logout', run: () => onLogout() },
   ...(offlineTracks().length ? [{ label: 'Cerrar sesión y borrar música guardada', icon: 'trash', danger: true, run: () => onLogout({ wipe: true }) }] : []),
-]);
+], head);
 
 /** Tres líneas que se convierten en ✕ mientras el menú está abierto (aria-expanded lo pone menu.js). */
 export const menuLines = () => h('span', { class: 'mt-lines', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));

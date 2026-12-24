@@ -68,3 +68,8 @@
   .foot-stats { margin-top: 24px; }
   .chunks:not(:has(> .view-list, > .track-list)) { gap: 20px; }
 }
+
+/* Menú abierto desde la barra inferior: «Cerrar» ocupa el sitio exacto del botón «Menú» y la hoja le deja hueco */
+.sheet-dock { position: absolute; right: 0; bottom: 0; width: 20%; height: calc(var(--nav-h, 60px) + var(--safe-b)); padding: 0 0 var(--safe-b); color: var(--accent); cursor: pointer; }
+.docked .sheet-body { padding-bottom: 8px; margin-bottom: calc(var(--nav-h, 60px) + var(--safe-b)); }
+.docked .menu.sheet { max-width: none; } /* en horizontal, también detrás de «Cerrar» */
