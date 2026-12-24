@@ -19,13 +19,13 @@ import { createSelectionBar } from './selection-bar.js';
 import { renderPage } from './page-view.js';
 import { showPruneGuard } from './prune-guard.js';
 
-// Lo que no cambia el contenido de la vista: estadísticas (salvo el progreso de etiquetas en la biblioteca), árbol lateral y aviso sin conexión.
+// Lo que no cambia el contenido de la vista: estadísticas (salvo el progreso de etiquetas con la biblioteca vacía), árbol lateral y aviso sin conexión.
 const IGNORED = new Set(['stats', 'offline', 'folderPaths']); // folderPaths: solo lo usa el árbol lateral
 function sameContent(last, s, render) {
   if (!last || last.render !== render) return false;
   const prev = last.s;
   for (const k of new Set([...Object.keys(prev), ...Object.keys(s)])) if (!IGNORED.has(k) && prev[k] !== s[k]) return false;
-  return render !== renderLibrary || JSON.stringify(prev.stats?.tagging) === JSON.stringify(s.stats?.tagging);
+  return render !== renderLibrary || s.lib.items.length > 0 || s.lib.tracks.length > 0 || JSON.stringify(prev.stats?.tagging) === JSON.stringify(s.stats?.tagging);
 }
 
 /** Cambios que se aplican sobre lo ya pintado, sin rehacer la vista. */

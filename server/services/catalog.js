@@ -93,7 +93,7 @@ export class Catalog {
     if (q.length < 2) return { files: [], folders: [], albums: [], artists: [] };
     const paths = new Map();
     const hit = (...values) => values.some((v) => searchKey(v ?? '').includes(q));
-    const lib = this.library.repo;
+    const lib = this.library;
     return {
       files: this.repo.search(q, limit).map((r) => this.toDto(r, paths)),
       folders: this.tree.search(q, MAX_GROUP).map((f) => this.#folderDto(f)),

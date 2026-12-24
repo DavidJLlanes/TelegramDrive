@@ -6,6 +6,7 @@ import { appState } from '../core/store.js';
 import { reload } from '../core/drive.js';
 import { albumCard, artistCard, genreCard, playlistCard } from './cards.js';
 import { trackList } from './track-list.js';
+import { chunkedList } from './chunked-list.js';
 import { toastError } from './toast.js';
 import { emptyBlock, skeletons } from './empty.js';
 import { libraryQuery, filterItems, filterTracks } from './library-filter.js';
@@ -50,12 +51,14 @@ export function renderLibrary(container) {
     if (!tracks.length) { container.append(noMatch(s.query)); return; }
     const extra = lib.view === 'playlist' ? playlistMenu(lib) : undefined;
     const albumArtist = lib.view === 'album' ? lib.tracks[0].tags?.artist : undefined;
-    container.append(trackList(tracks, { playingId: s.playingId, extraMenu: extra, albumArtist }));
+    trackList(container, tracks, { extraMenu: extra, albumArtist });
     return;
   }
   if (!lib.items.length) { container.append(emptyState(lib.view, s.stats?.tagging)); return; }
   const items = filterItems(lib.view, lib.items, q);
   if (!items.length) { container.append(noMatch(s.query)); return; }
   const make = { artists: artistCard, genres: genreCard, playlists: playlistCard, artist: (a) => albumCard(a, { showArtist: false }) }[lib.view] ?? albumCard;
-  container.append(h('div', { class: 'cards' }, items.map(make)));
+  const list = chunkedList({ className: 'cards', make: (item) => make(item) });
+  container.append(list.el);
+  list.append(items);
 }

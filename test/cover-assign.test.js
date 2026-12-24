@@ -38,7 +38,7 @@ test('asigna una imagen a varias pistas sin tocar las que ya tienen carátula', 
 test('con «sustituir» cambia también las que ya tenían y la miniatura nueva se sirve al momento', async () => {
   const old = await thumb(a.id);
   const r1 = await h.raw(`/api/files/${a.id}/thumb`);
-  assert.match(r1.headers.get('cache-control'), /no-cache/);
+  assert.match(r1.headers.get('cache-control'), /stale-while-revalidate/);
   const { json } = await h.call('POST', '/api/covers/assign', form(red, [a.id, withCover.id], true));
   assert.deepEqual(json, { updated: 2, skipped: 0 });
   assert.ok(!old.equals(await thumb(a.id)));

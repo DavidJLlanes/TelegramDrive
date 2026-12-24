@@ -18,6 +18,7 @@ import { registerServiceWorker } from './pwa/register.js';
 import './pwa/no-zoom.js';
 import './pwa/global-errors.js';
 import { clearListCache } from './core/list-cache.js';
+import { clearLibraryCache } from './core/library-cache.js';
 import { clearRecentSearches } from './core/recent-searches.js';
 import { restoreLastPlace, trackPlace, restoreScroll, forgetPlace } from './pwa/relaunch.js';
 
@@ -31,7 +32,7 @@ const hint = (on) => { try { if (on) localStorage.setItem(AUTH_HINT, '1'); else 
 const hinted = () => { try { return localStorage.getItem(AUTH_HINT) === '1'; } catch { return false; } };
 
 function showLogin() {
-  clearListCache(); clearRecentSearches(); forgetPlace();
+  clearListCache(); clearRecentSearches(); clearLibraryCache(); forgetPlace();
   delete document.body.dataset.section;
   hint(false); shellShown = false;
   appState.set({ loading: true });
@@ -39,7 +40,7 @@ function showLogin() {
 }
 
 async function logout({ wipe = false } = {}) {
-  hint(false); clearListCache(); clearRecentSearches();
+  hint(false); clearListCache(); clearRecentSearches(); clearLibraryCache();
   await api.logout().catch(() => {});
   if (wipe) {
     await removeOffline(offlineTracks().map((t) => t.id)).catch(() => {});

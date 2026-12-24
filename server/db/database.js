@@ -34,6 +34,9 @@ export function openDatabase(file) {
     db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   }
 
+  // Recorrer el árbol de carpetas por `parent`: sin este índice, la biblioteca lee la tabla entera por cada carpeta (el otro es parcial)
+  db.exec('CREATE INDEX IF NOT EXISTS folders_parent ON folders (parent)');
+
   const cache = new Map();
   const stmt = (sql) => {
     let s = cache.get(sql);
@@ -48,7 +51,9 @@ export function openDatabase(file) {
     get: (key) => stmt('SELECT value FROM meta WHERE key = ?').get(key)?.value ?? null,
     set: (key, value) => stmt('INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value)),
   };
-  return { stmt, tx, meta, exec: (sql) => db.exec(sql), close: () => db.close(), driver: d.name };
+  /** Contador de escrituras de esta conexión: sirve para saber si algo calculado sigue siendo válido. */
+  const changes = () => stmt('SELECT total_changes() AS n').get().n;
+  return { stmt, tx, meta, changes, exec: (sql) => db.exec(sql), close: () => db.close(), driver: d.name };
 }
 
 export const isUniqueViolation = (err) => /UNIQUE constraint failed/i.test(err?.message ?? '');

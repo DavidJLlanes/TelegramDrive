@@ -2,7 +2,7 @@
 // completas de la cuadrícula; al alejarse se vacía y conserva su altura, así el scroll no salta aunque las filas midan distinto.
 const ROWS = 6;          // filas por bloque
 const MARGIN = 900;      // px por encima y por debajo que se mantienen pintados
-const GUESS = { grid: 250, list: 66 }; // altura de fila hasta poder medir una real
+const GUESS = { grid: 250, list: 66, track: 58 }; // altura de fila hasta poder medir una real
 
 /** Columnas de una cuadrícula ya colocada en la página. */
 const columnsOf = (grid) => Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
@@ -76,7 +76,8 @@ export function chunkedList({ className, view = 'grid', make }) {
   }
 
   const ro = new ResizeObserver(() => {
-    if (!el.isConnected || !items.length) return;
+    if (!el.isConnected) { io.disconnect(); ro.disconnect(); return; } // la vista se repintó: nada que vigilar
+    if (!items.length) return;
     const n = measure();
     if (n !== columns) { columns = n; rebuild(); } // al girar el móvil o cambiar el ancho, las filas se reparten de nuevo
   });

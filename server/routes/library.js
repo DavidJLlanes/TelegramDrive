@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { wrap } from '../utils/async-handler.js';
+import { gzipJson } from '../middleware/gzip-json.js';
 import { cleanOverrides, TAG_KEYS } from '../utils/tag-merge.js';
 import { badRequest } from '../utils/errors.js';
 
@@ -13,6 +14,7 @@ export function libraryRoutes({ catalog }) {
   router.get('/queue', (req, res) => {
     res.json({ files: library.queue(req.query.path ?? '/', { recursive: req.query.recursive === '1' }) });
   });
+  router.use('/library', gzipJson); // listas largas y muy repetitivas: con datos móviles se nota
   router.get('/library/artists', (_req, res) => res.json({ artists: library.artists() }));
   router.get('/library/genres', (_req, res) => res.json({ genres: library.genres() }));
   router.get('/library/albums', (req, res) => {

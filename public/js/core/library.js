@@ -3,6 +3,8 @@ import { api } from './api.js';
 import { appState } from './store.js';
 import { nextToken, isCurrent } from './drive.js';
 import { offlineTracks } from './offline.js';
+import { cachedView, storeView } from './library-cache.js';
+import { onAppStart } from './hooks.js';
 import { toastError } from '../ui/toast.js';
 
 async function fetchView({ view, a, b }) {
@@ -22,15 +24,26 @@ async function fetchView({ view, a, b }) {
 export async function loadLibrary(route) {
   const mine = nextToken();
   const { view = 'albums', a, b } = route;
-  appState.set({ section: 'library', selected: [], selectMode: false, query: '', results: null, found: null, lib: { view, a, b, loading: true, items: [], tracks: [] } });
+  const cached = cachedView(view, a, b); // lo último visto se pinta ya y se actualiza en silencio
+  appState.set({ section: 'library', selected: [], selectMode: false, query: '', results: null, found: null, lib: { view, a, b, loading: !cached, items: [], tracks: [], ...cached } });
   try {
     const data = await fetchView({ view, a, b });
-    if (!isCurrent(mine)) return;
+    const changed = storeView(view, a, b, data);
+    if (!isCurrent(mine) || (cached && !changed)) return;
     appState.set({ lib: { view, a, b, loading: false, items: [], tracks: [], ...data } });
     if (!appState.get().folderPaths.length) api.folders().then(({ folders }) => appState.set({ folderPaths: folders })).catch(() => {});
   } catch (err) {
-    if (!isCurrent(mine)) return;
+    if (!isCurrent(mine) || cached) return; // sin red se sigue viendo lo guardado
     appState.set({ lib: { view, a, b, loading: false, items: [], tracks: [] } });
     toastError(err);
   }
 }
+
+/** Con la app ya abierta y en reposo se dejan preparadas las pestañas de Música, para que la primera visita también sea inmediata. */
+onAppStart(async () => {
+  await new Promise((r) => setTimeout(r, 1200));
+  if (navigator.connection?.saveData || !navigator.onLine) return;
+  for (const view of ['albums', 'artists', 'genres', 'playlists']) {
+    try { storeView(view, undefined, undefined, await fetchView({ view })); } catch { return; } // sin red o sin sesión: ya se pedirá al entrar
+  }
+});

@@ -95,9 +95,11 @@ export const http = {
 
 export const contentUrl = (id, { download = false } = {}) =>
   url(`files/${id}/content`, download ? { download: 1 } : undefined).href;
+const COVER_KEY = 'tgd.covers';
 let coverStamp = 0;
+try { coverStamp = Number(localStorage.getItem(COVER_KEY)) || 0; } catch { /* modo privado */ }
 /** Tras cambiar carátulas: las miniaturas se piden de nuevo (la URL cambia). */
-export const bumpCovers = () => { coverStamp = Date.now(); };
+export const bumpCovers = () => { coverStamp = Date.now(); try { localStorage.setItem(COVER_KEY, String(coverStamp)); } catch { /* modo privado */ } };
 export const thumbUrl = (id) => url(`files/${id}/thumb`, { v: coverStamp ? `2.${coverStamp}` : 2 }).href;
 export const folderImageUrl = (folder) => url(`folder-image/${folder.id}`, { v: folder.image }).href;
 export const previewUrl = (id) => url(`files/${id}/preview`).href;

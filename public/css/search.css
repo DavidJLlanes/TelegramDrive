@@ -20,3 +20,5 @@
 /* Listas virtualizadas: cada bloque es una cuadrícula completa; entre bloques, la misma separación que entre filas */
 .chunks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .chunks:has(> .view-list) { gap: 4px; }
+.chunks:has(> .track-list) { gap: 2px; }
+.chunks:has(> .cards) { gap: 24px; }

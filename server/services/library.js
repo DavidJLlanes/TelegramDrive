@@ -42,6 +42,8 @@ export class Library {
   constructor({ db, tree, files, toDto }) {
     Object.assign(this, { tree, files, toDto });
     this.repo = new LibraryRepo(db);
+    this.db = db;
+    this.memo = { at: -1, values: new Map() };
   }
 
   #dtos(rows) {
@@ -62,7 +64,18 @@ export class Library {
   }
 
   tracks(filter) { return this.#dtos(this.repo.tracks(filter)); }
-  artists() { return this.repo.artists(); }
-  albums(filter) { return this.repo.albums(filter); }
-  genres() { return this.repo.genres(); }
+  /** Recuerda el resultado hasta la siguiente escritura en el índice. */
+  #cached(key, make) {
+    const now = this.db.changes();
+    if (this.memo.at !== now) this.memo = { at: now, values: new Map() };
+    if (!this.memo.values.has(key)) this.memo.values.set(key, make());
+    return this.memo.values.get(key);
+  }
+
+  artists() { return this.#cached('artists', () => this.repo.artists()); }
+  albums({ band, genre } = {}) {
+    if (band || genre) return this.repo.albums({ band, genre });
+    return this.#cached('albums', () => this.repo.albums());
+  }
+  genres() { return this.#cached('genres', () => this.repo.genres()); }
 }

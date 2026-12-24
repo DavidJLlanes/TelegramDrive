@@ -61,5 +61,5 @@
   /* Mini reproductor, pegado encima de la barra inferior */
   .audio-bar { left: 8px; right: 8px; bottom: calc(var(--nav-h) + 8px + var(--safe-b)); border-radius: var(--r-md); }
   .foot-stats { margin-top: 24px; }
-  .chunks { gap: 20px; }
+  .chunks:not(:has(> .view-list, > .track-list)) { gap: 20px; }
 }

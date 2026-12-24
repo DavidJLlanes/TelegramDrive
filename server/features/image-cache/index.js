@@ -18,8 +18,9 @@ export default {
         // Audio y vídeo: la miniatura es la carátula extraída o la de Telegram, sin conversión.
         const bytes = kind === 'thumb' ? await getThumbnail(tg, entry.id) : null;
         if (!bytes) throw notFound(kind === 'thumb' ? 'Sin miniatura' : 'No es una fotografía');
-        // no-cache + ETag: si se cambia la carátula, todos los dispositivos la ven al momento (y si no cambió, responde 304)
-        return res.set({ 'Content-Type': sniffImageType(bytes), 'Cache-Control': 'private, no-cache' }).send(bytes);
+        // El móvil la enseña al instante desde su caché y, pasados 10 min, la comprueba por detrás. Quien cambia una carátula la ve
+        // al momento (la URL cambia, ver bumpCovers); en los demás dispositivos llega a la siguiente vez que se muestra.
+        return res.set({ 'Content-Type': sniffImageType(bytes), 'Cache-Control': 'private, max-age=600, stale-while-revalidate=2592000' }).send(bytes);
       }
       const result = await getCachedImage(tg, entry, kind);
       if (!result) throw notFound('Vista previa no disponible');
