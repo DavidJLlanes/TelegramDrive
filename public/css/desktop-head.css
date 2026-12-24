@@ -1,0 +1,13 @@
+/* ---------- Escritorio: buscador y menú en una sola fila; barra del reproductor con lo esencial ---------- */
+.top-lead, .top-title, .top-find, .tab-bar, .section-tabs { display: none; }
+@media (min-width: 901px) {
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: calc(12px + var(--safe-t)) 28px 10px; }
+  .topbar { order: 2; padding: 0; } .searchbar { order: 1; padding: 0; }
+  .page-head { margin: 14px 0 26px; }
+  .audio-bar { grid-template-columns: minmax(200px, 1.1fr) auto minmax(150px, 1.5fr) auto; }
+  .audio-sub { max-width: 100%; }
+}
+/* Entre móvil y escritorio ancho: antes que recortar el artista se acorta el volumen */
+@media (min-width: 901px) and (max-width: 1180px) { .audio-volume .range { display: none; } .audio-bar { gap: 10px; } }
+.set-theme { max-width: 420px; margin: 0; }
+.tone-tabs button { min-height: 40px; }

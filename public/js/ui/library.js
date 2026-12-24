@@ -1,27 +1,14 @@
 // Biblioteca de música: álbumes, artistas, géneros, listas y música sin conexión, a partir de las etiquetas.
 import { h, clear } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { tint } from '../core/color.js';
 import { api } from '../core/api.js';
 import { appState } from '../core/store.js';
-import { formatBytes, formatTime } from '../core/format.js';
 import { reload } from '../core/drive.js';
-import { albumCard, artistCard, genreCard, playlistCard, coverImage } from './cards.js';
+import { albumCard, artistCard, genreCard, playlistCard } from './cards.js';
 import { trackList } from './track-list.js';
 import { toastError } from './toast.js';
 import { emptyBlock, skeletons } from './empty.js';
 import { libraryQuery, filterItems, filterTracks } from './library-filter.js';
-
-function albumHero(tracks) {
-  const first = tracks[0];
-  const coverId = tracks.find((t) => t.thumb)?.id;
-  const year = Math.max(...tracks.map((t) => t.tags?.year ?? 0));
-  const seconds = tracks.reduce((sum, t) => sum + (t.tags?.duration ?? 0), 0);
-  const art = tint(h('div', { class: 'card-art hero-art' }, icon('disc', 'big')), `${first.tags?.band}|${first.tags?.album}`);
-  if (coverId) art.prepend(coverImage(art, coverId));
-  const facts = [first.tags?.artist, year || null, first.tags?.genre, seconds ? formatTime(seconds) : formatBytes(tracks.reduce((s, t) => s + t.size, 0))].filter(Boolean);
-  return h('div', { class: 'album-hero' }, art, h('p', {}, facts.join(' · ')));
-}
 
 function emptyState(view, tagging) {
   const texts = {
@@ -62,7 +49,8 @@ export function renderLibrary(container) {
     const tracks = filterTracks(lib.tracks, q);
     if (!tracks.length) { container.append(noMatch(s.query)); return; }
     const extra = lib.view === 'playlist' ? playlistMenu(lib) : undefined;
-    container.append(...(lib.view === 'album' && !q ? [albumHero(lib.tracks)] : []), trackList(tracks, { playingId: s.playingId, extraMenu: extra }));
+    const albumArtist = lib.view === 'album' ? lib.tracks[0].tags?.artist : undefined;
+    container.append(trackList(tracks, { playingId: s.playingId, extraMenu: extra, albumArtist }));
     return;
   }
   if (!lib.items.length) { container.append(emptyState(lib.view, s.stats?.tagging)); return; }

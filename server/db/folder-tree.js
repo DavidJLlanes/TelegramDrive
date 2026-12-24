@@ -1,5 +1,5 @@
 import { isUniqueViolation } from './database.js';
-import { compareNames } from '../utils/text.js';
+import { compareNames, searchKey } from '../utils/text.js';
 
 export const ROOT = 'root';
 
@@ -68,6 +68,13 @@ export class FolderTree {
 
   allPaths() {
     return [...this.byId.keys()].filter((id) => !this.hiddenIds.has(id)).map((id) => this.pathOf(id)).sort(compareNames);
+  }
+
+  /** Carpetas visibles cuyo nombre contiene `key` (ya normalizada con searchKey); primero las que empiezan por ella. */
+  search(key, limit) {
+    const starts = (f) => (searchKey(f.name).startsWith(key) ? 0 : 1);
+    return [...this.byId.values()].filter((f) => !this.hiddenIds.has(f.id) && searchKey(f.name).includes(key))
+      .sort((a, b) => starts(a) - starts(b) || compareNames(a.name, b.name)).slice(0, limit);
   }
 
   /** Carpeta y todo lo que cuelga de ella, incluidas las subcarpetas en la papelera. */

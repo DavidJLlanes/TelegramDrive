@@ -14,7 +14,7 @@
 .lightbox .viewer-bar { align-items: center; gap: 10px; padding: 10px 12px; }
 .lightbox .viewer-bar .title { text-align: center; }
 .lightbox .viewer-bar .lb-corner {
-  flex: none; width: 44px; height: 44px; border-radius: 14px; border: 0;
+  flex: none; width: 44px; height: 44px; border-radius: var(--r-md); border: 0;
   display: grid; place-items: center; touch-action: manipulation; box-shadow: none;
   background: rgb(255 255 255 / 0.12); color: #fff; backdrop-filter: blur(8px);
 }
@@ -62,7 +62,7 @@
 .lb-nav:hover { background: rgb(255 255 255 / 0.24); }
 .lb-prev { left: max(12px, env(safe-area-inset-left, 0px)); }
 .lb-next { right: max(12px, env(safe-area-inset-right, 0px)); }
-.lb-foot { padding: 8px 14px 10px; text-align: center; color: rgb(255 255 255 / 0.72); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lb-foot { padding: 8px 14px 10px; text-align: center; color: rgb(255 255 255 / 0.72); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .lb-nav { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lb-placeholder, .lb-photo { transition: none; } .lb-stage.loading::after { animation: none; } }
 /* Diálogos (guardar, compartir) y avisos por encima del visor, no detrás */

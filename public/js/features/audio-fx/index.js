@@ -1,7 +1,6 @@
 // Ecualizador de 5 bandas y fundido entre canciones, con botón en el reproductor.
-import { h } from '../../core/dom.js';
-import { icon } from '../../core/icons.js';
 import { onAudioReady } from '../../players/audio-hooks.js';
+import { addPlayerMenuItem } from '../../players/bar-menu.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { createEq } from './eq.js';
 import { createFader } from './fade.js';
@@ -13,7 +12,7 @@ let panelRef = null;
 /** Abre o cierra el panel de sonido (ecualizador y fundido); lo usa también el menú de la pantalla completa. */
 export const toggleSoundPanel = () => panelRef?.toggle();
 
-onAudioReady((audio, bar) => {
+onAudioReady((audio) => {
   const eq = createEq(audio);
   createFader(audio, () => settings.fade);
   const apply = () => { if (settings.eq && !eq.apply(true, settings.gains)) settings = { ...settings, eq: false }; else if (!settings.eq) eq.apply(false, settings.gains); };
@@ -24,6 +23,6 @@ onAudioReady((audio, bar) => {
     setBand(i, db) { const gains = settings.gains.map((g, k) => (k === i ? db : g)); settings = { ...settings, gains, preset: 'custom' }; saveSettings(settings); apply(); },
   });
   panelRef = panel;
-  bar.querySelector('.audio-volume')?.prepend(h('button', { class: 'btn btn-icon hide-mobile', type: 'button', 'aria-label': 'Sonido', title: 'Ecualizador y fundido', onclick: panel.toggle }, icon('sliders')));
+  addPlayerMenuItem({ label: 'Ecualizador y fundido…', icon: 'sliders', run: panel.toggle });
   if (settings.eq) apply();
 });

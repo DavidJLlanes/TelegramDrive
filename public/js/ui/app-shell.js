@@ -6,9 +6,13 @@ import { formatBytes } from '../core/format.js';
 import { renderTopbar } from './topbar.js';
 import { renderSearchBar } from './search-bar.js';
 import { createFab } from './fab.js';
-import { createSidebar, createMobileNav } from './sidebar.js';
+import { createSidebar } from './sidebar.js';
+import { createSectionTabs } from './section-tabs.js';
 import { createPageHeader } from './page-header.js';
-import { renderExplorer } from './explorer.js';
+import { renderExplorer, releaseExplorer, updateExplorer } from './explorer.js';
+import { markPlaying } from './live-marks.js';
+import { createTabBar } from './tab-bar.js';
+import { trackScroll } from './compact-head.js';
 import { renderLibrary } from './library.js';
 import { renderTrash } from './trash-view.js';
 import { createSelectionBar } from './selection-bar.js';
@@ -24,13 +28,22 @@ function sameContent(last, s, render) {
   return render !== renderLibrary || JSON.stringify(prev.stats?.tagging) === JSON.stringify(s.stats?.tagging);
 }
 
+/** Cambios que se aplican sobre lo ya pintado, sin rehacer la vista. */
+function patched(explorer, prev, s, render) {
+  if (render === renderExplorer) return updateExplorer(explorer, prev, s);
+  if (prev.playingId === s.playingId || !sameContent({ s: { ...prev, playingId: s.playingId }, render }, s, render)) return false;
+  markPlaying(explorer, prev.playingId, s.playingId); // en la biblioteca y las demás vistas solo cambia la marca «suena»
+  return true;
+}
+
 export function renderShell(root, { onLogout }) {
   const syncNote = h('p', { class: 'sync-note', role: 'status' });
   const explorer = h('div', { class: 'content' });
   const foot = h('div', { class: 'foot-stats' });
   const banner = h('p', { class: 'sync-note warn', role: 'status', hidden: true });
-  const main = h('main', { class: 'main' }, createMobileNav(), banner, syncNote, createPageHeader(), explorer, foot);
-  fill(root, h('div', { class: 'shell' }, createSidebar(), h('div', { class: 'column' }, h('div', { class: 'head' }, renderTopbar({ onLogout }), renderSearchBar()), main), createSelectionBar(), createFab()));
+  const main = h('main', { class: 'main' }, createSectionTabs(), banner, syncNote, createPageHeader(), explorer, foot);
+  fill(root, h('div', { class: 'shell' }, createSidebar(), h('div', { class: 'column' }, h('div', { class: 'head' }, renderTopbar({ onLogout }), renderSearchBar()), main), createSelectionBar(), createFab(), createTabBar()));
+  trackScroll();
 
   let lastPaint = null;
   const paint = (s) => {
@@ -52,7 +65,13 @@ export function renderShell(root, { onLogout }) {
       syncNote.textContent = `Actualizando etiquetas… quedan ${s.stats.retag.pending ?? 0}.`;
     }
     const render = s.results !== null ? renderExplorer : s.section === 'library' ? renderLibrary : s.section === 'trash' ? renderTrash : s.section === 'page' ? renderPage : renderExplorer;
-    if (!sameContent(lastPaint, s, render)) render(explorer); // sin rehacer las tarjetas si su contenido no cambió (evita parpadeos)
+    document.body.dataset.section = s.section === 'page' ? s.page.id : s.section;
+    explorer.classList.toggle('has-results', s.results !== null);
+    // Sin rehacer las tarjetas si su contenido no cambió, y tocando solo las afectadas cuando se puede (evita parpadeos)
+    if (!sameContent(lastPaint, s, render) && !(lastPaint?.render === render && patched(explorer, lastPaint.s, s, render))) {
+      if (render !== renderExplorer) releaseExplorer();
+      render(explorer);
+    }
     lastPaint = { s, render };
     foot.textContent = s.stats ? `${s.stats.files} archivos en Telegram (${formatBytes(s.stats.bytes)})` : '';
   };

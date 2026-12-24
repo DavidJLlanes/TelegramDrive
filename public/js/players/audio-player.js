@@ -7,6 +7,7 @@ import { trackTitle, trackSubtitle } from '../core/tags.js';
 import { saveAs } from '../ui/save-as.js';
 import { tint } from '../core/color.js';
 import { createQueue } from './audio-queue.js';
+import { playerMenuButton } from './bar-menu.js';
 import { saveResume, clearResume } from './resume.js';
 import { emitAudioReady } from './audio-hooks.js';
 import { toggleQueuePanel, refreshQueuePanel } from '../ui/queue-panel.js';
@@ -71,10 +72,13 @@ function build() {
       h('button', { class: 'btn btn-icon', 'aria-label': 'Anterior', onclick: () => go(queue.prev()) }, icon('prev')), ui.play,
       h('button', { class: 'btn btn-icon', 'aria-label': 'Siguiente', onclick: () => go(queue.next()) }, icon('next')), ui.repeat),
     h('div', { class: 'audio-seek' }, ui.cur, ui.seek, ui.dur),
-    h('div', { class: 'audio-volume' }, ui.mute, ui.vol,
-      h('button', { class: 'btn btn-icon', 'aria-label': 'Cola de reproducción', onclick: () => toggleQueuePanel(panelApi) }, icon('queue')),
-      h('button', { class: 'btn btn-icon hide-mobile', 'aria-label': 'Guardar como…', title: 'Guardar como…', onclick: () => saveAs(queue.current()) }, icon('download')),
-      h('button', { class: 'btn btn-icon', 'aria-label': 'Cerrar reproductor', onclick: stop }, icon('close'))));
+    h('div', { class: 'audio-volume' },
+      h('button', { class: 'btn btn-icon', 'aria-label': 'Cola de reproducción', title: 'Cola de reproducción', onclick: () => toggleQueuePanel(panelApi) }, icon('queue')),
+      ui.mute, ui.vol,
+      playerMenuButton([
+        { label: 'Guardar como…', icon: 'download', run: () => saveAs(queue.current()) },
+        { label: 'Cerrar reproductor', icon: 'close', run: stop },
+      ])));
   // Pestaña de cierre sobre la tarjeta (solo móvil, donde los botones de la derecha no caben)
   bar.append(h('button', { class: 'audio-tab', type: 'button', 'aria-label': 'Cerrar reproductor', onclick: stop }, icon('close')));
   document.body.append(bar);

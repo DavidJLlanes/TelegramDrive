@@ -1,0 +1,22 @@
+/* ---------- Búsqueda única: campo, recientes y resultados agrupados ---------- */
+.search-key { position: absolute; right: 14px; top: 50%; translate: 0 -50%; padding: 2px 7px; border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--raised); color: var(--muted); font: 600 var(--fs-xs) var(--font-ui); pointer-events: none; }
+.search:focus-within .search-key, .search .input:not(:placeholder-shown) ~ .search-key { display: none; }
+@media (max-width: 900px), (hover: none) { .search-key { display: none; } }
+.search-recent { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow); }
+.recent { display: grid; gap: 2px; }
+.recent-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 4px 12px; }
+.recent-head strong { font: 650 var(--fs-md) var(--font-display); color: var(--muted); }
+.recent-item { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; text-align: left; font-weight: 550; }
+.recent-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-item .icon, .search .recent-item .icon { position: static; color: var(--muted); }
+.recent-item:hover { background: var(--sunken); }
+
+/* Artistas y álbumes encontrados: una fila que se desliza, para que las canciones queden cerca */
+.cards-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 148px; overflow-x: auto; scrollbar-width: none; margin: 0 -28px; padding: 4px 28px; scroll-padding: 28px; scroll-snap-type: x proximity; }
+.cards-row::-webkit-scrollbar { display: none; }
+.cards-row > * { scroll-snap-align: start; }
+@media (max-width: 900px) { .cards-row { grid-auto-columns: 124px; gap: 12px; margin: 0 -16px; padding: 4px 16px; scroll-padding: 16px; } }
+
+/* Listas virtualizadas: cada bloque es una cuadrícula completa; entre bloques, la misma separación que entre filas */
+.chunks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.chunks:has(> .view-list) { gap: 4px; }

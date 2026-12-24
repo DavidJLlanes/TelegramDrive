@@ -1,7 +1,7 @@
 // Gestos táctiles: pulsación larga sobre archivos y carpetas = empezar a seleccionar. Solo en archivos: deslizar a la izquierda =
 // papelera (con «Deshacer») y a la derecha = compartir (las carpetas no se deslizan). Solo con dedo: con ratón no cambia nada.
 import { appState } from '../../core/store.js';
-import { fileKey, folderKey, toggleSelected } from '../../ui/selection.js';
+import { fileKey, folderKey, selecting, toggleSelected } from '../../ui/selection.js';
 import { trashFile } from '../../ui/actions.js';
 import { shareItem } from '../../ui/share-dialog.js';
 
@@ -38,7 +38,7 @@ document.addEventListener('pointermove', (e) => {
   if (!press || e.pointerId !== press.id) return;
   const dx = e.clientX - press.x; const dy = e.clientY - press.y;
   if (!press.held && Math.hypot(dx, dy) > MOVE_TOLERANCE) clearTimeout(press.timer);
-  if (press.held || appState.get().selected.length) return;
+  if (press.held || selecting()) return;
   if (press.card.classList.contains('sleeve')) return; // las carpetas no se deslizan: solo pulsación larga para seleccionar
   if (!press.locked && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > MOVE_TOLERANCE) { press = null; return; } // es un desplazamiento vertical
   if (Math.abs(dx) > MOVE_TOLERANCE) {

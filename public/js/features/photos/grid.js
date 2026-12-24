@@ -2,6 +2,7 @@ import { h } from '../../core/dom.js';
 import { icon } from '../../core/icons.js';
 import { openFile } from '../../players/viewer.js';
 import { openMenu } from '../../ui/menu.js';
+import { fileSheet } from '../../ui/menu-heads.js';
 import { fileMenu } from '../../ui/actions.js';
 import { fileCover } from '../../ui/covers.js';
 import { groupByMonth, mapUrl } from './group.js';
@@ -10,7 +11,7 @@ import { groupByMonth, mapUrl } from './group.js';
 export function photoGrid(photos, { menuExtra = () => [] } = {}) {
   const cell = (photo) => {
     const open = () => openFile(photo, photos);
-    const menu = (anchor) => openMenu(anchor, [...fileMenu(photo, photos), ...menuExtra(photo)]);
+    const menu = (anchor) => openMenu(anchor, [...fileMenu(photo, photos), ...menuExtra(photo)], fileSheet(photo));
     return h('div', { class: 'ph-cell', dataset: { id: photo.id }, tabindex: 0, role: 'button', 'aria-label': photo.name, onclick: open, onkeydown: (e) => e.key === 'Enter' && open(),
       oncontextmenu: (e) => { e.preventDefault(); menu(e.currentTarget); } },
     fileCover(photo),

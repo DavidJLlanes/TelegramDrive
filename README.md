@@ -1,6 +1,6 @@
 <p align="center"><img src="public/readme-cover.png" alt="Telegram Drive: tu espacio privado para tus archivos" width="100%"></p>
 
-# TeleDrive (Telegram Drive)
+# Telegram Drive
 
 Tu nube personal sobre tu canal privado de Telegram: **privada, sin límites y sin suscripción**. Instalable como **PWA** en iPhone,
 Android y escritorio: carpetas, subida/descarga, música con biblioteca, vídeo, fotos con línea de tiempo y enlaces para compartir.
@@ -42,7 +42,11 @@ Android y escritorio: carpetas, subida/descarga, música con biblioteca, vídeo,
   o para toda la biblioteca de una vez. Ver [Letras](#letras).
 - **Configuración**: sección propia con los ajustes de la app que se guardan en el dispositivo (aspecto del reproductor, osciloscopio con
   vista previa, letras).
-- **Inicio** en la barra superior (icono de casa) y **estados vacíos y esqueletos de carga** en todas las pantallas.
+- **Móvil**: barra inferior (Archivos, Música, Fotos, Buscar), cabecera que se encoge al bajar y menús como hojas inferiores que se cierran
+  arrastrándolas. Las casillas de selección solo aparecen con una pulsación larga o desde «⋯ → Seleccionar».
+- **Búsqueda única** (`Ctrl/⌘ K` en escritorio): carpetas, artistas, álbumes, canciones, fotos, vídeos y documentos, con búsquedas recientes.
+- **Apariencia** automática, clara u oscura en Configuración, y **estados vacíos y esqueletos de carga** en todas las pantallas.
+- **Listas virtualizadas**: solo existen en la página las tarjetas cercanas a lo que se ve (`ui/chunked-list.js`).
 - **Frontend sin build**: HTML + CSS + módulos ES nativos. Cero dependencias en el navegador.
 
 ## Estructura

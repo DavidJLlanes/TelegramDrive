@@ -14,7 +14,7 @@ async function move(payload, parent) {
     const label = parent === '/' ? 'Inicio' : parent.split('/').pop();
     toast(r.failed.length ? `${r.done} movidos; ${r.failed.length} con error: ${r.failed[0].error}` : `${r.done} ${r.done === 1 ? 'elemento movido' : 'elementos movidos'} a «${label}»`, { type: r.failed.length ? 'error' : 'ok' });
   } catch (err) { toastError(err); }
-  appState.set({ selected: [] });
+  appState.set({ selected: [], selectMode: false });
   await reload();
   refreshStats();
 }

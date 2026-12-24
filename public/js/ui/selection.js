@@ -11,7 +11,10 @@ import { toast, toastError } from './toast.js';
 export const fileKey = (f) => `f:${f.id}`;
 export const folderKey = (f) => `d:${f.path}`;
 export const isSelected = (key) => appState.get().selected.includes(key);
-export const clearSelection = () => appState.get().selected.length && appState.set({ selected: [] });
+/** ¿Se está seleccionando? (hay algo marcado, o se pulsó «Seleccionar» en el menú). */
+export const selecting = (s = appState.get()) => s.selectMode || s.selected.length > 0;
+export const startSelecting = () => appState.set({ selectMode: true });
+export const clearSelection = () => selecting() && appState.set({ selected: [], selectMode: false });
 
 export function toggleSelected(key) {
   const { selected } = appState.get();
@@ -66,7 +69,7 @@ export async function selectAll() {
   }
   const s = appState.get();
   const visible = applyFileFilters(s.results ?? s.files, s);
-  const keys = [...(s.results === null ? s.folders.map(folderKey) : []), ...visible.map(fileKey)];
+  const keys = [...(s.results === null ? s.folders : s.found?.folders ?? []).map(folderKey), ...visible.map(fileKey)];
   const all = keys.length > 0 && keys.every((k) => s.selected.includes(k));
   appState.set({ selected: all ? [] : keys });
 }

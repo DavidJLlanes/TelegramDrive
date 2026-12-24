@@ -54,9 +54,9 @@ export function fileMenu(file, siblings) {
     { label: 'Abrir', icon: 'play', run: () => openFile(file, siblings) },
     ...(file.kind === 'audio' ? audioItems(file) : []),
     'sep',
-    { label: 'Guardar como…', icon: 'download', run: () => saveAs(file) },
-    { label: 'Descargar', icon: 'download', run: () => download(file) },
-    { label: 'Compartir enlace…', icon: 'share', run: () => shareItem({ kind: 'file', target: file.id, label: file.name }) },
+    { label: 'Guardar como…', more: true, icon: 'download', run: () => saveAs(file) },
+    { label: 'Descargar', quick: 'Descargar', icon: 'download', run: () => download(file) },
+    { label: 'Compartir enlace…', quick: 'Compartir', icon: 'share', run: () => shareItem({ kind: 'file', target: file.id, label: file.name }) },
     'sep',
     { label: 'Renombrar', icon: 'edit', run: async () => {
       const name = await promptText({ title: 'Renombrar archivo', label: 'Nombre', value: file.name });
@@ -76,9 +76,9 @@ export function folderMenu(folder) {
   return [
     { label: 'Abrir', icon: 'folder', run: () => navigate(folder.path) },
     ...(folder.music === false ? [] : [
-      { label: 'Reproducir música', icon: 'play', run: () => playFolder(folder.path) },
-      { label: 'Reproducir en aleatorio', icon: 'shuffle', run: () => playFolder(folder.path, { shuffle: true }) },
-      { label: 'Releer carátulas…', icon: 'image', run: () => rescanCovers(folder.path) },
+      { label: 'Reproducir música', quick: 'Reproducir', icon: 'play', run: () => playFolder(folder.path) },
+      { label: 'Reproducir en aleatorio', quick: 'Aleatorio', icon: 'shuffle', run: () => playFolder(folder.path, { shuffle: true }) },
+      { label: 'Releer carátulas…', more: true, icon: 'image', run: () => rescanCovers(folder.path) },
     ]),
     'sep',
     { label: 'Imagen de la carpeta…', icon: 'image', run: () => chooseFolderImage([folder]) },
@@ -87,9 +87,9 @@ export function folderMenu(folder) {
       const style = await pickFolderStyle(folder);
       if (style && (style.color !== (folder.color ?? -1) || style.icon !== (folder.icon || ''))) guarded(() => api.setFolderStyle(folder.path, style), 'Carpeta actualizada');
     } },
-    { label: 'Editar etiquetas de la carpeta…', icon: 'tag', run: () => editTagsBulk({ folders: [folder.path] }) },
-    { label: 'Descargar como ZIP', icon: 'archive', run: () => downloadZip({ path: folder.path }) },
-    { label: 'Compartir como ZIP…', icon: 'share', run: () => shareItem({ kind: 'folder', target: folder.path, label: folder.name }) },
+    { label: 'Editar etiquetas de la carpeta…', more: true, icon: 'tag', run: () => editTagsBulk({ folders: [folder.path] }) },
+    { label: 'Descargar como ZIP', quick: 'Descargar', icon: 'archive', run: () => downloadZip({ path: folder.path }) },
+    { label: 'Compartir como ZIP…', quick: 'Compartir', icon: 'share', run: () => shareItem({ kind: 'folder', target: folder.path, label: folder.name }) },
     'sep',
     { label: 'Renombrar', icon: 'edit', run: async () => {
       const name = await promptText({ title: 'Renombrar carpeta', label: 'Nombre', value: folder.name });

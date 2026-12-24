@@ -10,11 +10,11 @@ import { editTagsBulk } from './tag-editor.js';
 import { chooseCover, removeCovers } from './cover-assign.js';
 import { chooseFolderImage, removeFolderImages } from './folder-image.js';
 import { colorFolders, iconFolders, removeIconFolders, defaultIconFolders } from './folder-bulk.js';
-import { split, bulk, confirmDelete, zip, clearSelection, selectAll } from './selection.js';
+import { split, selecting, bulk, confirmDelete, zip, clearSelection, selectAll } from './selection.js';
 import { pop } from './pop.js';
 
 const selected = () => split(appState.get());
-const selectedFolders = () => { const s = appState.get(); const { folders } = split(s); return (s.folders ?? []).filter((f) => folders.includes(f.path)); };
+const selectedFolders = () => { const s = appState.get(); const { folders } = split(s); return [...(s.folders ?? []), ...(s.found?.folders ?? [])].filter((f) => folders.includes(f.path)); };
 const finish = (ok) => { if (ok) clearSelection(); };
 
 /** Acciones según la selección. `menu` = abre opciones; `run` = acción directa. */
@@ -60,8 +60,10 @@ export function createSelectionBar() {
     row);
   let shape = '';
   const paint = (s) => {
-    bar.hidden = s.selected.length === 0;
+    bar.hidden = !selecting(s);
     if (bar.hidden) { shape = ''; return; }
+    row.hidden = s.selected.length === 0;
+    if (row.hidden) { shape = ''; count.textContent = 'Toca lo que quieras seleccionar'; return; }
     count.textContent = `${s.selected.length.toLocaleString('es-ES')} seleccionado${s.selected.length === 1 ? '' : 's'}`;
     const picked = split(s);
     const list = actions(picked);

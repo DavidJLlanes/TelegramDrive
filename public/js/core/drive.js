@@ -5,6 +5,7 @@ import { toastError } from '../ui/toast.js';
 import { loadLibrary } from './library.js';
 import { loadTrash } from './trash.js';
 import { loadPage } from './page.js';
+import { viewHash, SEARCH_VIEW } from './views.js';
 import { cachedList, storeList } from './list-cache.js';
 
 let token = 0;
@@ -18,7 +19,7 @@ export async function loadPath(path = appState.get().path) {
   const mine = nextToken();
   const { sort } = appState.get();
   const cached = cachedList(path, sort); // lo último visto se pinta ya, sin esqueleto ni parpadeo
-  appState.set({ section: 'files', selected: [], path, loadingMore: false, query: '', results: null,
+  appState.set({ section: 'files', selected: [], selectMode: false, path, loadingMore: false, query: '', results: null, found: null,
     ...(cached ? { folders: cached.folders, files: cached.files, total: cached.total, loading: false } : { loading: true }) });
   try {
     const data = await api.list(path, { sort, limit: PAGE });
@@ -56,7 +57,8 @@ export async function loadMore() {
 
 
 export function reload() {
-  const { section, lib } = appState.get();
+  const { section, lib, results, query } = appState.get();
+  if (results !== null && query.trim().length > 1) return runSearch(query.trim()); // con resultados en pantalla se repite la búsqueda
   if (section === 'trash') return loadTrash();
   if (section === 'page') return loadPage(appState.get().page.id, appState.get().page.parts);
   return section === 'library' ? loadLibrary(lib) : loadPath();
@@ -67,14 +69,19 @@ export function search(query) {
   clearTimeout(searchTimer);
   const q = query.trim();
   appState.set({ query });
-  if (appState.get().section === 'library') return; // la biblioteca filtra su propia lista por etiquetas (ui/library-filter.js)
-  if (q.length < 2) { appState.set({ results: null }); return; }
-  searchTimer = setTimeout(async () => {
-    try {
-      const { files } = await api.search(q);
-      if (appState.get().query.trim() === q) appState.set({ results: files });
-    } catch (err) { toastError(err); }
-  }, 250);
+  const { section, page } = appState.get();
+  if (section === 'library') return; // la biblioteca filtra su propia lista por etiquetas (ui/library-filter.js)
+  // En la pantalla de búsqueda el texto va en la dirección: al volver atrás desde un resultado, la búsqueda sigue ahí
+  if (section === 'page' && page.id === SEARCH_VIEW) history.replaceState(history.state, '', viewHash(SEARCH_VIEW, ...(q ? [q] : [])));
+  if (q.length < 2) { appState.set({ results: null, found: null, selected: [], selectMode: false }); return; }
+  searchTimer = setTimeout(() => runSearch(q), 250);
+}
+
+async function runSearch(q) {
+  try {
+    const { files, folders, albums, artists } = await api.search(q);
+    if (appState.get().query.trim() === q) appState.set({ results: files, found: { folders, albums, artists } });
+  } catch (err) { toastError(err); }
 }
 
 export async function refreshStats() {

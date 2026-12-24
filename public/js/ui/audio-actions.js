@@ -27,13 +27,13 @@ export async function toggleOffline(files) {
 
 export function audioItems(file) {
   return [
-    { label: 'Reproducir a continuación', icon: 'play', run: () => { if (enqueueTrack(file)) toast('Sonará a continuación'); } },
+    { label: 'Reproducir a continuación', quick: 'Siguiente', icon: 'play', run: () => { if (enqueueTrack(file)) toast('Sonará a continuación'); } },
     { label: 'Añadir al final de la cola', icon: 'queue', run: () => { if (enqueueTrack(file, { last: true })) toast('Añadida a la cola'); } },
-    { label: 'Añadir a una lista…', icon: 'playlist', run: () => addToPlaylist([file.id]) },
-    offlineSupported() && { label: isSaved(file.id) ? 'Quitar de sin conexión' : 'Guardar sin conexión', icon: 'cloud', run: () => toggleOffline([file]) },
+    { label: 'Añadir a una lista…', quick: 'A una lista', icon: 'playlist', run: () => addToPlaylist([file.id]) },
+    offlineSupported() && { label: isSaved(file.id) ? 'Quitar de sin conexión' : 'Guardar sin conexión', quick: isSaved(file.id) ? 'Quitar offline' : 'Sin conexión', icon: 'cloud', run: () => toggleOffline([file]) },
     { label: 'Editar etiquetas…', icon: 'tag', run: () => editTrackTags(file) },
-    { label: 'Cambiar carátula…', icon: 'image', run: () => chooseCover([file]) },
-    ...(file.thumb ? [{ label: 'Quitar carátula', icon: 'close', run: () => removeCovers([file]) }] : []),
-    file.thumb && { label: 'Descargar carátula', icon: 'download', run: () => downloadCover(file) },
+    { label: 'Cambiar carátula…', more: true, icon: 'image', run: () => chooseCover([file]) },
+    ...(file.thumb ? [{ label: 'Quitar carátula', more: true, icon: 'close', run: () => removeCovers([file]) }] : []),
+    file.thumb && { label: 'Descargar carátula', more: true, icon: 'download', run: () => downloadCover(file) },
   ].filter(Boolean);
 }

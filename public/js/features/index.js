@@ -3,6 +3,7 @@
 import './icons.js';
 import './security/index.js';
 import './filters/index.js';
+import './search/index.js';
 import './dragmove/index.js';
 import './shortcuts/index.js';
 import './lyrics/index.js';

@@ -2,6 +2,7 @@
 // sin que explorer.js las conozca.
 const filters = [];
 const bars = [];
+const tools = [];
 const enhancers = [];
 const fileMenus = [];
 
@@ -9,6 +10,9 @@ const fileMenus = [];
 export const addFileFilter = (fn) => { filters.push(fn); };
 /** `fn(state) → Node|null`: barra que se pinta encima de la lista de archivos. */
 export const addExplorerBar = (fn) => { bars.push(fn); };
+/** `fn(state) → Node|null`: botón para la cabecera de la lista (junto a vista y «⋯»). */
+export const addExplorerTool = (fn) => { tools.push(fn); };
+export const explorerTools = (state) => tools.map((fn) => fn(state)).filter(Boolean);
 /** `fn(el, item, kind)`: se llama con cada tarjeta recién creada; kind = 'file' | 'folder'. */
 export const addCardEnhancer = (fn) => { enhancers.push(fn); };
 

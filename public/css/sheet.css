@@ -1,0 +1,61 @@
+/* ---------- Hojas inferiores (menús y paneles en el móvil) y ventana de filtros en escritorio ---------- */
+.menu-label { flex: 1; min-width: 0; }
+.menu-check { color: var(--accent); }
+.menu-item[aria-checked="true"] { color: var(--accent); }
+.menu-panel { width: 340px; padding: 16px; }
+
+.sheet-wrap { position: fixed; inset: 0; z-index: 82; display: grid; align-items: end; justify-items: center; background: rgb(6 12 22 / 0.5); animation: ov-in 0.25s var(--out); touch-action: none; }
+.menu.sheet {
+  position: relative; z-index: auto; display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: min(86dvh, 720px); padding: 0;
+  border: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; outline: none; animation: sheet-in 0.42s var(--spring-soft); transition: transform 0.3s var(--out);
+}
+.sheet > * { animation: none; }
+.sheet-top { flex: none; padding: 8px 20px 6px; cursor: grab; touch-action: none; }
+.sheet-grab { display: block; width: 38px; height: 5px; margin: 0 auto 10px; border-radius: var(--r-full); background: color-mix(in oklab, var(--ink) 22%, transparent); }
+.sheet-head { display: flex; align-items: center; gap: 14px; padding-bottom: 8px; }
+.sheet-art { flex: none; width: 52px; height: 52px; border-radius: var(--r-sm); overflow: hidden; }
+.sheet-art .cover { border-radius: inherit; height: 100%; }
+.sheet-art :is(.play-badge, .eq, .cover-num), .sheet-art .cover.audio::after { display: none; }
+.sheet-folder { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.sheet-folder img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sheet-folder img ~ .icon { color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
+.sheet-folder .icon { position: relative; width: 26px; height: 26px; }
+.sheet-names { min-width: 0; display: grid; }
+.sheet-names strong { font: 650 var(--fs-lg)/1.3 var(--font-display); letter-spacing: -0.01em; }
+.sheet-names span { color: var(--muted); font-size: var(--fs-sm); }
+.sheet-names :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 2px 12px calc(14px + var(--safe-b)); }
+
+.sheet-quick { display: flex; gap: 4px; margin: 4px 0 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.sheet-act { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 6px 0; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-xs); font-weight: 600; line-height: 1.2; text-align: center; -webkit-tap-highlight-color: transparent; }
+.sheet-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-md); background: color-mix(in oklab, var(--ink) 7%, transparent); transition: transform 0.4s var(--spring), background-color 0.2s; }
+.sheet-ico .icon { width: 22px; height: 22px; }
+.sheet-act:active .sheet-ico { transform: scale(0.9); background: var(--accent-soft); }
+.sheet .menu-item { min-height: 48px; font-size: 16px; gap: 14px; }
+.sheet .menu-item > .icon:first-child { color: var(--muted); }
+.sheet .menu-item.danger > .icon:first-child { color: inherit; }
+.sheet .menu-item:hover { background: transparent; }
+.sheet .menu-item:active { background: var(--sunken); }
+
+.sheet-wrap.leaving { animation: fade-out 0.26s var(--in) forwards !important; }
+.sheet-wrap.leaving > .sheet { animation: sheet-out 0.24s var(--in) forwards; }
+@media (prefers-reduced-motion: reduce) { .menu.sheet { transition: none; } }
+
+/* Filtros */
+.fl-tool { display: none; position: relative; }
+.fl-tool.on::after { content: ''; position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+.fl-active { display: none; }
+.fl-pick { display: inline-flex; align-items: center; gap: 6px; }
+.fl-pick .icon, .fl-active .icon { width: 14px; height: 14px; }
+.fl-panel { display: grid; gap: 18px; padding: 4px 8px; }
+.fl-panel h3 { margin-bottom: 10px; font-size: var(--fs-md); font-weight: 650; }
+.fl-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-panel .fl-chip { min-height: 40px; }
+.fl-foot { display: flex; gap: 10px; padding-top: 4px; }
+.fl-foot .btn { flex: 1; min-height: 46px; }
+@media (max-width: 900px) {
+  .fl-tool { display: inline-flex; }
+  .fl-bar { display: none; }
+  .fl-active { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .fl-active .fl-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+}

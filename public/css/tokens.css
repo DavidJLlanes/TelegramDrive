@@ -21,9 +21,19 @@
   --cover-c: 0.075;
   --cover-ink: rgb(13 26 44 / 0.78);
 
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 22px;
+  /* Radios: cuatro tamaños y la píldora */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-full: 999px;
+  /* Letra: seis tamaños (los titulares grandes usan clamp aparte) */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 21px;
+  --fs-2xl: 28px;
   --rail: 272px;
   --player-h: 0px;
   --safe-t: env(safe-area-inset-top, 0px);
@@ -32,7 +42,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #09111e;
     --surface: #101b2c;
     --raised: #16243a;
@@ -51,3 +61,24 @@
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.5);
   }
 }
+/* Mismos valores al elegir «Oscura» en Configuración */
+:root[data-theme="dark"] {
+  --bg: #09111e;
+  --surface: #101b2c;
+  --raised: #16243a;
+  --sunken: #0c1626;
+  --line: #1f3049;
+  --ink: #e9eff8;
+  --muted: #8da0b8;
+  --accent: #46b4f7;
+  --accent-ink: #04121f;
+  --accent-soft: #12304c;
+  --danger: #ff7a80;
+  --ok: #4fd69a;
+  --cover-l: 0.42;
+  --cover-c: 0.09;
+  --cover-ink: rgb(255 255 255 / 0.86);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px rgb(0 0 0 / 0.5);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

@@ -25,11 +25,20 @@ before(async () => {
 });
 after(() => h.close());
 
-test('la búsqueda general mira solo el nombre del archivo, no las etiquetas', async () => {
-  assert.deepEqual((await call('GET', '/api/search?q=c.mp3')).json.files.map((f) => f.id), [ids.c]);
-  assert.equal((await call('GET', '/api/search?q=azul')).json.files.length, 0);      // título
-  assert.equal((await call('GET', '/api/search?q=trio')).json.files.length, 0);      // artista
-  assert.equal((await call('GET', '/api/search?q=autopista')).json.files.length, 0); // álbum
+test('búsqueda única: nombre de archivo, etiquetas, carpetas, álbumes y artistas', async () => {
+  const find = async (text) => (await call('GET', `/api/search?${q({ q: text })}`)).json;
+  assert.deepEqual((await find('c.mp3')).files.map((f) => f.id), [ids.c]);
+  assert.deepEqual((await find('azul')).files.map((f) => f.id), [ids.c]);   // título
+  const trio = await find('trio');                                          // artista, sin acentos
+  assert.deepEqual(trio.files.map((f) => f.id), [ids.c]);
+  assert.deepEqual(trio.artists.map((a) => a.name), ['Trío Sur']);
+  const auto = await find('autopista');                                     // álbum
+  assert.equal(auto.files.length, 2);
+  assert.ok(auto.albums.every((a) => a.album === 'Autopista') && auto.albums.length > 0);
+  const folder = (await find('musica')).folders;
+  assert.deepEqual(folder.map((f) => f.path), ['/Música']);
+  assert.ok('color' in folder[0] && 'icon' in folder[0] && 'image' in folder[0]); // conserva la personalización de la carpeta
+  assert.deepEqual(await find('a'), { files: [], folders: [], albums: [], artists: [] }); // muy corta
 });
 
 test('papelera de archivos: se oculta, se restaura y conserva sus correcciones', async () => {

@@ -1,5 +1,5 @@
 // Botón flotante redondeado que se despliega en abanico (un cuarto de círculo) con varias acciones. Lo usan la app
-// (Inicio, subir un nivel, subir archivo, nueva carpeta) y el visor de imágenes (descargar, cerrar).
+// (subir archivos, nueva carpeta) y el visor de imágenes (descargar, cerrar).
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { pop } from './pop.js';

@@ -7,7 +7,7 @@ import { toastError } from '../ui/toast.js';
 export async function loadPage(id, parts = []) {
   const view = getView(id);
   const mine = nextToken();
-  appState.set({ section: 'page', selected: [], query: '', results: null, page: { id, parts, loading: Boolean(view?.load), data: null, error: null } });
+  appState.set({ section: 'page', selected: [], selectMode: false, query: '', results: null, found: null, page: { id, parts, loading: Boolean(view?.load), data: null, error: null } });
   if (!view?.load) return;
   try {
     const data = await view.load(parts);

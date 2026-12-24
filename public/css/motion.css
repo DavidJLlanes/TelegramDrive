@@ -88,7 +88,7 @@ html[data-nav="morph"]::view-transition-new(root) { animation: vt-fade-in-plain 
 @media (max-width: 600px) {
   .overlay:not(:has(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select)) { place-items: end stretch; padding: 0; }
   .overlay:not(:has(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select)) > .dialog {
-    width: 100%; max-height: 88vh; border-radius: 26px 26px 0 0; padding: 14px 20px calc(20px + var(--safe-b));
+    width: 100%; max-height: 88vh; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 14px 20px calc(20px + var(--safe-b));
     animation: sheet-in 0.55s var(--spring-soft);
   }
   .overlay:not(:has(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select)) > .dialog::before {

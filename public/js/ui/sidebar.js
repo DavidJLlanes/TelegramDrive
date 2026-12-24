@@ -7,7 +7,6 @@ import { navigate, navigateLib, navigateTrash } from '../core/router.js';
 import { compareNames } from '../core/text.js';
 import { menuViews, navigateView } from '../core/views.js';
 import { enhanceCard } from '../core/explorer-ext.js';
-import { pop } from './pop.js';
 
 const parentOf = (p) => p.slice(0, p.lastIndexOf('/')) || '/';
 
@@ -57,43 +56,6 @@ function libraryItem(entry, s) {
 
 const pageItem = (view, s) => h('button', { class: 'tree-item', 'aria-current': s.section === 'page' && s.page.id === view.id ? 'page' : null, onclick: () => navigateView(view.id) },
   icon(view.icon), h('span', {}, view.label));
-
-/** Navegación en móvil (donde la barra lateral está oculta): biblioteca, carpetas y papelera en una fila deslizable. */
-export function createMobileNav() {
-  const el = h('nav', { class: 'mobile-nav', 'aria-label': 'Secciones' });
-  let shown = null;
-  const chip = (label, iconName, active, go, extra = '') => h('button', {
-    class: `chip pop-fx${extra}`, type: 'button', 'aria-current': active ? 'page' : null, 'aria-label': label,
-    onclick: (e) => pop(e.currentTarget, go, 170),
-  }, icon(iconName), extra ? null : h('span', {}, label));
-  // Subir un nivel (carpeta superior): solo activo dentro de una subcarpeta de Archivos
-  const upChip = (s) => {
-    const b = chip('Subir un nivel', 'levelUp', false, () => navigate(s.path.replace(/\/[^/]+\/?$/, '') || '/'), ' chip-home chip-up');
-    b.disabled = s.section !== 'files' || s.path === '/' || s.results !== null;
-    return b;
-  };
-  const paint = (s) => {
-    const lib = s.section === 'library' && s.results === null;
-    const root = s.section === 'files' && s.path === '/' && s.results === null;
-    const from = indicatorRect(el, 'tab-ind');
-    fill(el,
-      chip('Inicio', 'home', root, () => navigate('/'), ' chip-home'),
-      upChip(s),
-      chip('Archivos', 'folder', (s.section === 'files' || s.results !== null) && !root, () => navigate('/')),
-      ...LIBRARY.map((e) => chip(e.label, e.icon, lib && [e.view, ...e.also].includes(s.lib.view), () => navigateLib(e.view))),
-      ...menuViews('library').map((v) => chip(v.label, v.icon, s.section === 'page' && s.page.id === v.id, () => navigateView(v.id))),
-      chip('Papelera', 'trash', s.section === 'trash', navigateTrash));
-    indicator(el, '.chip[aria-current="page"]', 'tab-ind', from, { bounce: false });
-    const active = el.querySelector('.chip[aria-current="page"]');
-    if (active && active.getAttribute('aria-label') !== shown) { // solo al cambiar de sección: no pelea con el desplazamiento manual
-      shown = active.getAttribute('aria-label');
-      el.scrollTo({ left: active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
-    }
-  };
-  watch(appState, el, paint); // al instante: el indicador se desliza en cuanto se toca
-  paint(appState.get());
-  return el;
-}
 
 export function createSidebar() {
   const tree = h('nav', { class: 'tree', 'aria-label': 'Carpetas y biblioteca' });

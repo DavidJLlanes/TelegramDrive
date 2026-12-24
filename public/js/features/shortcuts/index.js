@@ -7,6 +7,7 @@ import { createFolder } from '../../ui/actions.js';
 import { pickFiles } from '../uploads/index.js';
 import { createKeymap } from './keymap.js';
 import { showHelp } from './help.js';
+import { focusSearch } from '../../ui/search-bar.js';
 
 const keymap = createKeymap();
 export const bindShortcut = (binding) => keymap.bind(binding);
@@ -17,7 +18,8 @@ const onFiles = () => appState.get().section === 'files';
 const audio = () => audioControls.active();
 
 const nav = 'Navegación';
-bindShortcut({ keys: '/', label: 'Buscar', group: nav, run: (e) => { e.preventDefault(); document.querySelector('.search input')?.focus(); } });
+bindShortcut({ keys: '/', label: 'Buscar', group: nav, run: (e) => { e.preventDefault(); focusSearch(); } });
+bindShortcut({ keys: 'ctrl+k', label: 'Buscar (⌘ K en Mac)', group: nav, run: (e) => { e.preventDefault(); focusSearch(); } });
 bindShortcut({ keys: 'g h', label: 'Ir a Inicio', group: nav, run: () => navigate('/') });
 bindShortcut({ keys: 'g t', label: 'Ir a la papelera', group: nav, run: () => navigateTrash() });
 bindShortcut({ keys: '?', label: 'Mostrar esta ayuda', group: nav, run: () => showHelp(keymap) });
@@ -43,7 +45,7 @@ bindShortcut({ keys: 'm', label: 'Silenciar', group: music, when: audio, run: ()
 
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.isComposing || typing(e.target) || blocked()) return;
-  if (e.altKey || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() !== 'a')) return;
+  if (e.altKey || ((e.ctrlKey || e.metaKey) && !['a', 'k'].includes(e.key.toLowerCase()))) return;
   if (e.target instanceof Element && e.target.closest('button, a, [role="slider"]') && (e.key === ' ' || e.key.startsWith('Arrow'))) return;
   keymap.handle(e);
 });

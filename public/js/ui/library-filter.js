@@ -22,7 +22,7 @@ export const filterTracks = (tracks, q) => (q ? tracks.filter((t) => matches(tra
 
 /** Texto del buscador según la vista. */
 export function searchPlaceholder(s) {
-  if (s.section !== 'library') return 'Buscar por nombre de archivo…';
+  if (s.section !== 'library') return 'Buscar en todo…';
   return {
     artists: 'Buscar artista…', genres: 'Buscar género…', playlists: 'Buscar lista…',
     artist: 'Buscar álbum…', genre: 'Buscar álbum o artista…',

@@ -3,7 +3,7 @@ html, body { height: 100%; }
 html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* sin pellizco ni doble toque para ampliar */
 body {
   margin: 0;
-  font: 15px/1.5 var(--font-ui);
+  font: var(--fs-md)/1.5 var(--font-ui);
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -24,7 +24,7 @@ img, video { max-width: 100%; }
 .hued { background: oklch(var(--cover-l) var(--cover-c) var(--h, 230)); color: var(--cover-ink); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--line); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: var(--r-sm); border: 2px solid transparent; background-clip: padding-box; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 #app { min-height: 100vh; }
 .boot-fail-box { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }

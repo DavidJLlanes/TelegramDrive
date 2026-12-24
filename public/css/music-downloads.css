@@ -1,10 +1,10 @@
 /* Descargas MP3: sección independiente, usable en móvil, tablet y escritorio. */
 .md-panel { max-width: 940px; }
 .md-form { display: grid; gap: 14px; }
-.md-field { display: grid; gap: 7px; font-weight: 600; font-size: 0.9rem; }
+.md-field { display: grid; gap: 7px; font-weight: 600; font-size: var(--fs-md); }
 .md-field > span { color: var(--muted); }
 .md-field .input { width: 100%; min-width: 0; box-sizing: border-box; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--raised); color: var(--ink); font: inherit; }
-.md-url { font-size: 1rem; }
+.md-url { font-size: var(--fs-md); }
 .md-preview { display: grid; gap: 14px; }
 .md-preview:empty { display: none; }
 .md-preview-title { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
@@ -20,12 +20,12 @@
 .md-job:last-child { border: 0; }
 .md-job-info { display: grid; gap: 4px; flex: 1 1 230px; min-width: 0; }
 .md-job-info strong { overflow-wrap: anywhere; }
-.md-job-info span { font-size: 0.85rem; color: var(--muted); }
+.md-job-info span { font-size: var(--fs-sm); color: var(--muted); }
 .md-job-info .md-error { color: var(--danger); }
 .md-job-info progress { width: min(100%, 400px); height: 8px; accent-color: var(--accent); }
 .md-destination { overflow-wrap: anywhere; }
 .md-job-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; align-self: center; }
-.md-job-actions .btn { padding: 7px 9px; font-size: 0.85rem; }
+.md-job-actions .btn { padding: 7px 9px; font-size: var(--fs-sm); }
 @media (max-width: 560px) {
   .md-pick { flex-wrap: wrap; }
   .md-pick small { width: 100%; padding-left: 30px; }
@@ -33,8 +33,8 @@
 }
 
 .md-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); }
-.md-toggle { display: flex; align-items: center; gap: 9px; font-size: 0.88rem; color: var(--muted); }
+.md-toggle { display: flex; align-items: center; gap: 9px; font-size: var(--fs-md); color: var(--muted); }
 .md-toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
 
 .md-pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
-.md-pagination span { color: var(--muted); font-size: .88rem; }
+.md-pagination span { color: var(--muted); font-size: var(--fs-md); }

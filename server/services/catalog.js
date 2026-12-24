@@ -15,7 +15,7 @@ import { PlaylistsRepo } from '../db/playlists-repo.js';
 import { FolderOps } from './folder-ops.js';
 import { FileOps } from './file-ops.js';
 import { Mutex } from '../utils/mutex.js';
-import { compareNames } from '../utils/text.js';
+import { compareNames, searchKey } from '../utils/text.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { normalizePath } from '../utils/paths.js';
 
@@ -25,6 +25,7 @@ const SORTERS = {
   size: (a, b) => b.size - a.size || compareNames(a.name, b.name),
 };
 const MAX_LIMIT = 5000;
+const MAX_GROUP = 24; // carpetas, álbumes y artistas por búsqueda
 
 /** Fachada: consulta el índice SQLite y delega las modificaciones (que también escriben en Telegram). */
 export class Catalog {
@@ -77,15 +78,28 @@ export class Catalog {
     return {
       path: this.tree.pathOf(id),
       total: rows.length,
-      folders: this.tree.childrenOf(id).map((f) => ({ type: 'folder', id: f.id, image: folderImages.stamp(f.id), name: f.name, path: this.tree.pathOf(f.id), color: f.color >= 0 ? f.color : null, inherited: f.color >= 0 ? null : this.tree.inheritedHue(f.id), icon: f.icon || null, music: this.repo.hasAudio(this.tree.subtree(f.id)) })),
+      folders: this.tree.childrenOf(id).map((f) => this.#folderDto(f)),
       files: rows.slice(start, start + size).map((r) => this.toDto(r, paths)),
     };
   }
 
+  #folderDto(f) {
+    return { type: 'folder', id: f.id, image: folderImages.stamp(f.id), name: f.name, path: this.tree.pathOf(f.id), color: f.color >= 0 ? f.color : null, inherited: f.color >= 0 ? null : this.tree.inheritedHue(f.id), icon: f.icon || null, music: this.repo.hasAudio(this.tree.subtree(f.id)) };
+  }
+
+  /** Búsqueda única: archivos (por nombre o etiquetas), carpetas, álbumes y artistas. */
   search(query, limit = 200) {
-    if (String(query).trim().length < 2) return [];
+    const q = searchKey(String(query)).trim();
+    if (q.length < 2) return { files: [], folders: [], albums: [], artists: [] };
     const paths = new Map();
-    return this.repo.search(query, limit).map((r) => this.toDto(r, paths));
+    const hit = (...values) => values.some((v) => searchKey(v ?? '').includes(q));
+    const lib = this.library.repo;
+    return {
+      files: this.repo.search(q, limit).map((r) => this.toDto(r, paths)),
+      folders: this.tree.search(q, MAX_GROUP).map((f) => this.#folderDto(f)),
+      albums: lib.albums().filter((a) => a.album && hit(a.album)).slice(0, MAX_GROUP),
+      artists: lib.artists().filter((a) => hit(a.name)).slice(0, MAX_GROUP),
+    };
   }
 
   getFile(id) {

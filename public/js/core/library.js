@@ -22,7 +22,7 @@ async function fetchView({ view, a, b }) {
 export async function loadLibrary(route) {
   const mine = nextToken();
   const { view = 'albums', a, b } = route;
-  appState.set({ section: 'library', selected: [], query: '', results: null, lib: { view, a, b, loading: true, items: [], tracks: [] } });
+  appState.set({ section: 'library', selected: [], selectMode: false, query: '', results: null, found: null, lib: { view, a, b, loading: true, items: [], tracks: [] } });
   try {
     const data = await fetchView({ view, a, b });
     if (!isCurrent(mine)) return;

@@ -1,0 +1,23 @@
+/* ---------- Cabecera de álbum y de lista: carátula grande, datos y botones, sobre el color de la carátula ---------- */
+.page-head.hero { position: relative; isolation: isolate; flex-wrap: nowrap; justify-content: flex-start; align-items: flex-end; gap: 28px; padding: 24px 0 8px; }
+.page-head.hero::before {
+  content: ''; position: absolute; inset: -140px -28px -90px; z-index: -1; pointer-events: none;
+  background: linear-gradient(oklch(var(--cover-l) calc(var(--cover-c) * 1.15) var(--h, 230) / 0.85), transparent);
+}
+.hero-art { flex: none; width: clamp(180px, 21vw, 250px); border-radius: var(--r-md); box-shadow: 0 24px 50px -16px rgb(0 0 0 / 0.5); }
+.hero-side { flex: 1; min-width: 0; display: grid; gap: 20px; }
+.hero .page-title p { color: color-mix(in oklab, var(--ink) 78%, transparent); }
+.hero .btn:not(.btn-primary) { background: color-mix(in oklab, var(--surface) 62%, transparent); box-shadow: none; backdrop-filter: blur(10px); }
+@media (max-width: 900px) {
+  .page-head.hero { flex-direction: column; align-items: center; gap: 18px; padding-top: 6px; text-align: center; }
+  .page-head.hero::before { inset: -140px -16px -60px; }
+  .hero-art { width: min(58vw, 250px); }
+  .hero-side { width: 100%; gap: 16px; }
+  .hero .crumbs { display: none; }
+}
+
+/* Filas de canciones: el número deja sitio al indicador «suena» */
+.track .eq { display: none; justify-self: center; }
+.track.playing .eq { display: inline-flex; }
+.track.playing .track-num { display: none; }
+.track-no { display: grid; place-items: center; }

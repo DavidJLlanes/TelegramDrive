@@ -10,6 +10,9 @@
 // }
 const registry = new Map();
 
+/** Id de la pantalla de búsqueda (features/search). */
+export const SEARCH_VIEW = 'buscar';
+
 export const registerView = (view) => { registry.set(view.id, view); return view; };
 export const getView = (id) => registry.get(id);
 export const menuViews = (group) => [...registry.values()].filter((v) => v.group === group);

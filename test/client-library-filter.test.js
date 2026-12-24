@@ -22,7 +22,7 @@ test('las canciones se filtran por etiquetas, nunca por el nombre del archivo', 
 });
 
 test('el buscador dice qué busca en cada sitio', () => {
-  assert.equal(searchPlaceholder({ section: 'files' }), 'Buscar por nombre de archivo…');
+  assert.equal(searchPlaceholder({ section: 'files' }), 'Buscar en todo…');
   assert.equal(searchPlaceholder({ section: 'library', lib: { view: 'artists' } }), 'Buscar artista…');
   assert.equal(searchPlaceholder({ section: 'library', lib: { view: 'genres' } }), 'Buscar género…');
   assert.equal(searchPlaceholder({ section: 'library', lib: { view: 'albums' } }), 'Buscar álbum o artista…');

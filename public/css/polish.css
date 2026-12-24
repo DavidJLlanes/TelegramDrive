@@ -6,14 +6,23 @@
   --sleeve-line: oklch(0.6 calc(0.09 * var(--k, 1)) var(--h, 230) / 0.28);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --accent: #58b0ea; --accent-soft: #112a42; /* cian algo más sereno: el botón principal destaca sin gritar */
     --halo: rgb(88 176 234 / 0.06);
   }
-  .sleeves .sleeve {
+  :root:not([data-theme="light"]) .sleeves .sleeve {
     --sleeve-a: oklch(0.29 calc(0.055 * var(--k, 1)) var(--h, 230)); --sleeve-b: oklch(0.23 calc(0.04 * var(--k, 1)) var(--h, 230));
     --sleeve-line: oklch(0.62 calc(0.1 * var(--k, 1)) var(--h, 230) / 0.32);
   }
+}
+/* Mismos valores al elegir «Oscura» en Configuración */
+:root[data-theme="dark"] {
+  --accent: #58b0ea; --accent-soft: #112a42; /* cian algo más sereno: el botón principal destaca sin gritar */
+  --halo: rgb(88 176 234 / 0.06);
+}
+:root[data-theme="dark"] .sleeves .sleeve {
+  --sleeve-a: oklch(0.29 calc(0.055 * var(--k, 1)) var(--h, 230)); --sleeve-b: oklch(0.23 calc(0.04 * var(--k, 1)) var(--h, 230));
+  --sleeve-line: oklch(0.62 calc(0.1 * var(--k, 1)) var(--h, 230) / 0.32);
 }
 
 /* Fondo con un halo casi imperceptible tras la cabecera, en lugar de un plano liso */
@@ -27,7 +36,7 @@ body { background: radial-gradient(1100px 520px at 12% -8%, var(--halo), transpa
 .sleeves .sleeve::before { background: var(--sleeve-a); box-shadow: inset 1px 1px 0 var(--sleeve-line), inset -1px 0 0 var(--sleeve-line); }
 .sleeves .sleeve > .icon { color: oklch(0.7 calc(0.12 * var(--k, 1)) var(--h, 230)); opacity: 0.9; }
 .sleeves .sleeve:hover { box-shadow: inset 0 0 0 1px var(--sleeve-line), var(--shadow); }
-.sleeve-name { font-weight: 600; font-size: 0.98rem; letter-spacing: -0.01em; hyphens: manual; overflow-wrap: break-word; }
+.sleeve-name { font-weight: 600; font-size: var(--fs-md); letter-spacing: -0.01em; hyphens: manual; overflow-wrap: break-word; }
 .sleeves .sleeve { padding-right: 44px; }
 
 
@@ -41,6 +50,6 @@ body { background: radial-gradient(1100px 520px at 12% -8%, var(--halo), transpa
 
 @media (max-width: 900px) {
   /* Cabecera: logo mayor */
-  .topbar .brand-mark { width: 46px; height: 46px; border-radius: 14px; }
+  .topbar .brand-mark { width: 46px; height: 46px; border-radius: var(--r-md); }
 }
 
