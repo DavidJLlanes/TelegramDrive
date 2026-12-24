@@ -49,14 +49,19 @@
 
   /* Barra inferior */
   .tab-bar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 29; display: grid; grid-template-columns: repeat(4, 1fr); height: calc(var(--nav-h) + var(--safe-b)); padding-bottom: var(--safe-b);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 29; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--nav-h) + var(--safe-b)); padding-bottom: var(--safe-b);
     background: color-mix(in oklab, var(--bg) 86%, transparent); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5); border-top: 1px solid var(--line);
   }
   .tab { display: grid; place-content: center; justify-items: center; gap: 3px; border: 0; background: transparent; color: var(--muted); font-size: var(--fs-xs); font-weight: 600; -webkit-tap-highlight-color: transparent; transition: color 0.2s var(--out); }
   .tab-ico { display: grid; transition: transform 0.45s var(--spring); }
   .tab .icon { width: 24px; height: 24px; }
   .tab:active .tab-ico { transform: scale(0.86); }
-  .tab[aria-current="page"] { color: var(--accent); }
+  .tab[aria-current="page"], .tab-menu[aria-expanded="true"] { color: var(--accent); }
+  .tab-menu .tab-ico { place-items: center; width: 24px; height: 24px; }
+  .tab-menu[aria-expanded="true"] .mt-lines i { width: 20px; top: 5.8px; }
+  .tab-menu[aria-expanded="true"] .mt-lines i:nth-child(1) { transform: rotate(45deg); }
+  .tab-menu[aria-expanded="true"] .mt-lines i:nth-child(2) { opacity: 0; }
+  .tab-menu[aria-expanded="true"] .mt-lines i:nth-child(3) { transform: rotate(-45deg); }
 
   /* Mini reproductor, pegado encima de la barra inferior */
   .audio-bar { left: 8px; right: 8px; bottom: calc(var(--nav-h) + 8px + var(--safe-b)); border-radius: var(--r-md); }

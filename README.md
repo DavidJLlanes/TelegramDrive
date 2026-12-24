@@ -42,7 +42,7 @@ Android y escritorio: carpetas, subida/descarga, música con biblioteca, vídeo,
   o para toda la biblioteca de una vez. Ver [Letras](#letras).
 - **Configuración**: sección propia con los ajustes de la app que se guardan en el dispositivo (aspecto del reproductor, osciloscopio con
   vista previa, letras).
-- **Móvil**: barra inferior (Archivos, Música, Fotos, Buscar), cabecera que se encoge al bajar y menús como hojas inferiores que se cierran
+- **Móvil**: barra inferior (Archivos, Música, Fotos, Buscar, Menú), cabecera que se encoge al bajar y menús como hojas inferiores que se cierran
   arrastrándolas. Las casillas de selección solo aparecen con una pulsación larga o desde «⋯ → Seleccionar».
 - **Búsqueda única** (`Ctrl/⌘ K` en escritorio): carpetas, artistas, álbumes, canciones, fotos, vídeos y documentos, con búsquedas recientes.
 - **Apariencia** automática, clara u oscura en Configuración, y **estados vacíos y esqueletos de carga** en todas las pantallas.

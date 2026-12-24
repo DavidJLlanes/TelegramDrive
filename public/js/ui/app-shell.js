@@ -42,7 +42,7 @@ export function renderShell(root, { onLogout }) {
   const foot = h('div', { class: 'foot-stats' });
   const banner = h('p', { class: 'sync-note warn', role: 'status', hidden: true });
   const main = h('main', { class: 'main' }, createSectionTabs(), banner, syncNote, createPageHeader(), explorer, foot);
-  fill(root, h('div', { class: 'shell' }, createSidebar(), h('div', { class: 'column' }, h('div', { class: 'head' }, renderTopbar({ onLogout }), renderSearchBar()), main), createSelectionBar(), createFab(), createTabBar()));
+  fill(root, h('div', { class: 'shell' }, createSidebar(), h('div', { class: 'column' }, h('div', { class: 'head' }, renderTopbar({ onLogout }), renderSearchBar()), main), createSelectionBar(), createFab(), createTabBar({ onLogout })));
   trackScroll();
 
   let lastPaint = null;
