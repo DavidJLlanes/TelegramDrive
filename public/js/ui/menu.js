@@ -62,7 +62,7 @@ function openSheet(content, head, role = 'menu') {
   const sheet = h('div', { class: 'menu sheet', tabindex: -1 }, grab,
     h('div', { class: 'sheet-body', role: role === 'menu' ? 'menu' : null }, content));
   const wrap = h('div', { class: `sheet-wrap${head?.dock ? ' docked' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': head?.title ?? 'Opciones', onclick: (e) => e.target === wrap && closeMenu() }, sheet,
-    head?.dock ? h('button', { class: 'tab sheet-dock', type: 'button', onclick: closeMenu }, h('span', { class: 'tab-ico' }, icon('close')), h('span', { class: 'tab-label' }, 'Cerrar')) : null);
+    head?.dock ? h('button', { class: 'sheet-dock', type: 'button', 'aria-label': 'Cerrar el menú', onclick: closeMenu }, h('span', { class: 'sheet-x' }, icon('close'))) : null);
   document.body.append(wrap);
   dragToClose(sheet, grab, closeMenu);
   trapFocus(wrap);
@@ -93,7 +93,8 @@ function begin(anchor) {
 /**
  * items: [{ label, icon, run, danger, checked, quick, more }] | 'sep'. Se ancla al botón `anchor`; volver a pulsarlo lo cierra.
  * Solo en la hoja del móvil: `quick` (texto corto) lo sube a la fila de accesos rápidos, `more` lo guarda en «Más opciones»
- * y `head` ({ title, sub, art }) es la cabecera; `head.dock` pone «Cerrar» justo donde está el botón «Menú» de la barra inferior.
+ * y `head` ({ title, sub, art }) es la cabecera; `head.dock` pone una ✕ justo donde está el botón «Menú» de la barra inferior,
+ * en la misma fila que la última opción.
  */
 export function openMenu(anchor, items, head) {
   if (!begin(anchor)) return;

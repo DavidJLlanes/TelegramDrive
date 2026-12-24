@@ -69,7 +69,12 @@
   .chunks:not(:has(> .view-list, > .track-list)) { gap: 20px; }
 }
 
-/* Menú abierto desde la barra inferior: «Cerrar» ocupa el sitio exacto del botón «Menú» y la hoja le deja hueco */
-.sheet-dock { position: absolute; right: 0; bottom: 0; width: 20%; height: calc(var(--nav-h, 60px) + var(--safe-b)); padding: 0 0 var(--safe-b); color: var(--accent); cursor: pointer; }
-.docked .sheet-body { padding-bottom: 8px; margin-bottom: calc(var(--nav-h, 60px) + var(--safe-b)); }
-.docked .menu.sheet { max-width: none; } /* en horizontal, también detrás de «Cerrar» */
+/* Menú abierto desde la barra inferior: la última fila queda a la altura de la barra y comparte línea con la ✕, que ocupa el sitio del botón «Menú» */
+.docked .menu.sheet { max-width: none; }
+.docked .sheet-body { padding-bottom: calc((var(--nav-h, 60px) - 48px) / 2 + var(--safe-b)); }
+.docked .sheet-list > :last-child { width: calc(80% - 12px); } /* tocar junto a la ✕ no cierra la sesión */
+.sheet-dock { position: absolute; right: 0; bottom: var(--safe-b); display: grid; place-items: center; width: 20%; height: var(--nav-h, 60px); padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; animation: dock-in 0.35s var(--out) 0.12s both; -webkit-tap-highlight-color: transparent; }
+.sheet-x { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: color-mix(in oklab, var(--ink) 11%, var(--surface)); transition: transform 0.4s var(--spring); }
+.sheet-x .icon { width: 22px; height: 22px; stroke-width: 2.2; }
+.sheet-dock:active .sheet-x { transform: scale(0.9); }
+@keyframes dock-in { from { opacity: 0; transform: scale(0.7) rotate(-45deg); } }

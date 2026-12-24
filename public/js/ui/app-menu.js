@@ -27,8 +27,8 @@ export const openAppMenu = (anchor, onLogout, head) => openMenu(anchor, [
   ...menuViews('more').map((v) => ({ label: v.label, icon: v.icon, run: () => navigateView(v.id) })), // configuración y demás ajustes
   { label: 'Papelera', icon: 'trash', run: navigateTrash },
   'sep',
-  { label: 'Cerrar sesión', icon: 'logout', run: () => onLogout() },
   ...(offlineTracks().length ? [{ label: 'Cerrar sesión y borrar música guardada', icon: 'trash', danger: true, run: () => onLogout({ wipe: true }) }] : []),
+  { label: 'Cerrar sesión', icon: 'logout', run: () => onLogout() }, // siempre la última: en el móvil comparte fila con la ✕
 ], head);
 
 /** Tres líneas que se convierten en ✕ mientras el menú está abierto (aria-expanded lo pone menu.js). */
