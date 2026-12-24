@@ -46,7 +46,7 @@ export function renderSearchBar() {
       if (e.key === 'Escape') input.blur();
     },
   });
-  const bar = h('div', { class: 'searchbar' }, h('div', { class: 'search' }, icon('search'), input, h('kbd', { class: 'search-key', 'aria-hidden': 'true' }, /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'), recent));
+  const bar = h('div', { class: 'searchbar', role: 'search' }, h('div', { class: 'search' }, icon('search'), input, h('kbd', { class: 'search-key', 'aria-hidden': 'true' }, /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'), recent));
   let section = appState.get().section;
   watch(appState, bar, (s) => {
     if (s.query !== input.value) input.value = s.query;

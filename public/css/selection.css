@@ -55,7 +55,7 @@
 /* ---------- Selector de color: pestañas de tonalidad ---------- */
 .tone-tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-full); background: var(--sunken); margin-bottom: 10px; }
 .tone-tabs button { flex: 1; height: 32px; border: 0; border-radius: var(--r-full); background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
-.tone-tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
+.tone-tabs button:is([aria-selected="true"], [aria-checked="true"]) { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); }
 .color-picker .swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; padding: 4px; } /* 27 tonos + automático = 4 filas completas */
 .color-picker .swatch { width: 100%; height: auto; aspect-ratio: 1; }
 .style-picker { max-width: 360px; }

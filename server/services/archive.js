@@ -33,6 +33,8 @@ export class Archive {
   stream(res, { name, entries }) {
     if (!entries.length) throw notFound('No hay archivos que descargar');
     if (entries.length > MAX_ENTRIES) throw badRequest(`Demasiados archivos (máximo ${MAX_ENTRIES}). Descarga por partes.`);
+    res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': attachment(`${name}.zip`), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    if (res.req?.method === 'HEAD') { res.end(); return; } // solo cabeceras: no se lee ningún archivo
     const used = new Set();
     const zip = new yazl.ZipFile();
     for (const entry of entries) {
@@ -45,7 +47,6 @@ export class Archive {
       });
     }
     zip.end();
-    res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': attachment(`${name}.zip`), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
     zip.outputStream.on('error', () => res.destroy());
     res.on('close', () => zip.outputStream.destroy());
     zip.outputStream.pipe(res);

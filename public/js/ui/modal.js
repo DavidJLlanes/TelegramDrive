@@ -2,12 +2,14 @@ import { h } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { icon } from '../core/icons.js';
 import { leave } from '../core/motion.js';
+import { trapFocus } from '../core/focus-trap.js';
 
 /** Diálogo modal genérico: devuelve una promesa con el valor confirmado o null si se cancela. */
 export function dialog({ title, content, confirmLabel = 'Aceptar', danger = false, hideCancel = false, onConfirm }) {
   return new Promise((resolve) => {
     const previous = document.activeElement;
-    const close = (value) => { leave(overlay); previous?.focus?.(); resolve(value); };
+    const back = () => close(null); // «atrás» del navegador: cancela
+    const close = (value) => { removeEventListener('hashchange', back); leave(overlay); previous?.focus?.(); resolve(value); };
     const ok = h('button', { class: `btn ${danger ? 'btn-danger' : 'btn-primary'}`, type: 'submit' }, confirmLabel);
     const form = h('form', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': title,
       onsubmit: async (e) => {
@@ -21,6 +23,8 @@ export function dialog({ title, content, confirmLabel = 'Aceptar', danger = fals
     const overlay = h('div', { class: 'overlay', onmousedown: (e) => e.target === overlay && close(null) }, form);
     overlay.addEventListener('keydown', (e) => e.key === 'Escape' && close(null));
     document.body.append(overlay);
+    addEventListener('hashchange', back);
+    trapFocus(form);
     (form.querySelector('input') ?? ok).focus();
   });
 }

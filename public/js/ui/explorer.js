@@ -37,7 +37,7 @@ function fileList(container, files, view) {
   return ref;
 }
 
-const folderGrid = (folders, view) => h('div', { class: `sleeves view-${view}` }, folders.map(folderCard));
+const folderGrid = (folders, view) => h('div', { class: `sleeves view-${view}`, role: 'list' }, folders.map(folderCard));
 
 /** Suelta los observadores de lo que hubiera pintado (también al pasar a otra sección). */
 export function releaseExplorer() {

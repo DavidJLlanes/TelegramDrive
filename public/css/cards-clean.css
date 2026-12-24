@@ -26,3 +26,10 @@
 /* Carpetas en lista: «⋮» siempre pegado a la derecha, a la altura del botón de reproducir */
 .sleeves.view-list .sleeve .more { position: absolute; top: 50%; right: 6px; bottom: auto; translate: 0 -50%; }
 .sleeves.view-list .sleeve-play { top: 50%; translate: 0 -50%; }
+/* Foco con teclado: lo recibe el nombre, pero se marca la tarjeta entera */
+:is(.tile-name, .sleeve-name, .card-title, .track-title, .ph-open, .queue-title):focus-visible { outline: none; }
+:is(.tile, .card, .track, .queue-row, .view-list .sleeve):has([tabindex]:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sleeves:not(.view-list) .sleeve:has(.sleeve-name:focus-visible) .sleeve-outline { stroke: var(--accent); stroke-width: 3; }
+/* «Ampliar con dos dedos» activado en Configuración */
+html.zoomable, html.zoomable body { touch-action: manipulation; }
+html.zoomable :is(.tile, .sleeve) { touch-action: pan-y pinch-zoom; }

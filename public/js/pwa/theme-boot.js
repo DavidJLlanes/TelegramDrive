@@ -15,4 +15,18 @@
     set(mode) { try { localStorage.setItem(KEY, mode); } catch { /* modo privado */ } apply(mode); },
   };
   apply(get());
+
+  // Ampliar con dos dedos: desactivado salvo que se elija en Configuración
+  const ZOOM = 'tgd.zoom';
+  const viewport = document.querySelector('meta[name="viewport"]');
+  const fixed = viewport.content;
+  const applyZoom = (on) => {
+    document.documentElement.classList.toggle('zoomable', on);
+    viewport.content = on ? 'width=device-width, initial-scale=1, viewport-fit=cover' : fixed;
+  };
+  globalThis.tgdZoom = {
+    get: () => { try { return localStorage.getItem(ZOOM) === '1'; } catch { return false; } },
+    set(on) { try { localStorage.setItem(ZOOM, on ? '1' : '0'); } catch { /* modo privado */ } applyZoom(on); },
+  };
+  applyZoom(globalThis.tgdZoom.get());
 })();

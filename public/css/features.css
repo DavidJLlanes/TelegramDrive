@@ -126,7 +126,8 @@
 .ph-cell { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--r-sm); cursor: pointer; background: var(--sunken); }
 .ph-cell .cover { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
 .ph-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ph-cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ph-open { width: 100%; height: 100%; }
+.ph-cell:has(.ph-open:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .ph-pin { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: rgb(13 26 44 / 0.55); backdrop-filter: blur(6px); }
 .ph-pin:hover { background: var(--accent); }
 .ph-pin .icon { width: 16px; height: 16px; }

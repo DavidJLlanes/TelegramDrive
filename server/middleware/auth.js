@@ -4,7 +4,9 @@ import { sign, safeEqual } from '../utils/crypto.js';
 import { unauthorized } from '../utils/errors.js';
 import { isRevoked, revoke } from './session-revocation.js';
 
-const { cookieName, secret, ttlDays } = config.auth;
+const { cookieName, ttlDays } = config.auth;
+// La clave depende también de la contraseña: al cambiarla con «npm run setup», todas las sesiones abiertas dejan de valer.
+const secret = sign(`session.${config.auth.passwordHash}`, config.auth.secret);
 
 export function issueSession(res, secure) {
   const exp = Date.now() + ttlDays * 86400_000;

@@ -46,6 +46,7 @@ export function chunkedList({ className, view = 'grid', make }) {
   function addBlock(from) {
     const block = { from, to: Math.min(from + ROWS * columns, items.length), shown: false, el: document.createElement('div') };
     block.el.className = className;
+    block.el.setAttribute('role', 'presentation');
     block.el.style.minHeight = `${Math.ceil((block.to - from) / columns) * rowHeight}px`;
     el.append(block.el);
     blocks.push(block);

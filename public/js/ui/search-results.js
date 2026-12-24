@@ -19,8 +19,8 @@ export function renderResults(container, s, { files, folderGrid, fileList }) {
     return;
   }
   if (found.folders.length) { title('Carpetas'); container.append(folderGrid(found.folders, s.view)); }
-  if (found.artists.length) { title('Artistas'); container.append(h('div', { class: 'cards cards-row' }, found.artists.map(artistCard))); }
-  if (found.albums.length) { title('Álbumes'); container.append(h('div', { class: 'cards cards-row' }, found.albums.map((a) => albumCard(a)))); }
+  if (found.artists.length) { title('Artistas'); container.append(h('div', { class: 'cards cards-row', role: 'list' }, found.artists.map(artistCard))); }
+  if (found.albums.length) { title('Álbumes'); container.append(h('div', { class: 'cards cards-row', role: 'list' }, found.albums.map((a) => albumCard(a)))); }
   let head = s.view === 'list';
   for (const [kind, label] of KINDS) {
     const group = files.filter((f) => f.kind === kind);

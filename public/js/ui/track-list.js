@@ -1,6 +1,7 @@
 // Lista de canciones (álbum, lista de reproducción, sin conexión): número, título, artista, duración y menú.
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
+import { pressable } from '../core/press.js';
 import { trackTitle } from '../core/tags.js';
 import { fileSheet } from './menu-heads.js';
 import { formatTime, formatBytes } from '../core/format.js';
@@ -20,12 +21,12 @@ function row(file, list, { extraMenu, albumArtist }) {
   const open = () => playList(list, { startId: file.id });
   const items = () => [...(extraMenu ? [...extraMenu(file), 'sep'] : []), ...fileMenu(file, list)];
   return h('div', {
-    class: `track${file.id === appState.get().playingId ? ' playing' : ''}`, tabindex: 0, role: 'button', dataset: { id: file.id }, onclick: open, onkeydown: (e) => e.key === 'Enter' && open(),
+    class: `track${file.id === appState.get().playingId ? ' playing' : ''}`, role: 'listitem', dataset: { id: file.id }, onclick: open,
     oncontextmenu: (e) => { e.preventDefault(); openMenu(e.currentTarget, items(), fileSheet(file)); },
   },
   h('span', { class: 'track-no' }, eq(), h('span', { class: 'track-num' }, t.track || '')),
   h('span', { class: 'track-main' },
-    h('span', { class: 'track-title' }, trackTitle(file), isSaved(file.id) ? h('span', { class: 'track-saved', title: 'Disponible sin conexión' }, icon('cloud')) : null),
+    h('span', { class: 'track-title', ...pressable(open) }, trackTitle(file), isSaved(file.id) ? h('span', { class: 'track-saved', title: 'Disponible sin conexión' }, icon('cloud')) : null),
     t.artist && t.artist !== albumArtist ? h('span', { class: 'track-artist' }, t.artist) : null),
   h('span', { class: 'track-meta' }, t.duration ? formatTime(t.duration) : formatBytes(file.size)),
   moreButton(items, () => fileSheet(file)));

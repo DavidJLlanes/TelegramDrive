@@ -10,7 +10,7 @@ export class Shares {
   constructor({ db, files, tree }) { Object.assign(this, { db, files, tree }); }
 
   create({ kind, target, duration = '7d' }) {
-    const ttl = DURATIONS[duration];
+    const ttl = Object.hasOwn(DURATIONS, duration) ? DURATIONS[duration] : null;
     if (!ttl) throw badRequest('Duración no válida');
     let label;
     if (kind === 'file') {

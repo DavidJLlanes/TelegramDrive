@@ -1,4 +1,3 @@
-import { once } from 'node:events';
 import { mimeFor } from '../utils/media-kind.js';
 
 /** Interpreta "Range: bytes=a-b". Devuelve null si no hay rango, false si es inválido. */
@@ -27,6 +26,13 @@ const asciiName = (name) => name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g,
 const NO_SANDBOX = /^(audio\/|video\/|application\/pdf\b|image\/(?!svg))/i;
 export const isolated = (type) => !NO_SANDBOX.test(type);
 
+/** Espera a que el receptor admita más datos o a que se vaya. Solo con `drain`, una conexión cortada dejaría la lectura colgada para siempre. */
+const writable = (res) => new Promise((resolve) => {
+  const done = () => { res.off('drain', done); res.off('close', done); res.off('error', done); resolve(); };
+  if (res.destroyed) { resolve(); return; }
+  res.on('drain', done); res.on('close', done); res.on('error', done);
+});
+
 export async function streamEntry({ req, res, tg, entry, download = false }) {
   const message = await tg.getMessage(entry.id);
   const size = Number(message.media.document.size);
@@ -50,13 +56,14 @@ export async function streamEntry({ req, res, tg, entry, download = false }) {
   });
   if (isolated(type)) res.set('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
   if (range) res.set('Content-Range', `bytes ${start}-${end}/${size}`);
-  if (size === 0) { res.end(); return; }
+  if (size === 0 || req.method === 'HEAD') { res.end(); return; } // HEAD: solo cabeceras, sin pedir nada a Telegram
 
   let closed = false;
   res.on('close', () => { closed = true; });
   for await (const chunk of tg.readRange(message, start, end)) {
     if (closed) break;
-    if (!res.write(chunk)) await once(res, 'drain').catch(() => {});
+    if (!res.write(chunk)) await writable(res);
+    if (closed) break;
   }
   if (!closed) res.end();
 }

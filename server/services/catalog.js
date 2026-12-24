@@ -68,7 +68,7 @@ export class Catalog {
   }
 
   list(rawPath, { sort = 'name', offset = 0, limit = 300, kind } = {}) {
-    if (!SORTERS[sort]) throw badRequest('Orden no válido');
+    if (!Object.hasOwn(SORTERS, sort)) throw badRequest('Orden no válido');
     const id = this.tree.resolve(normalizePath(rawPath));
     if (id === null) throw notFound('La carpeta no existe');
     const rows = this.repo.inFolder(id, typeof kind === 'string' && kind ? kind : undefined).sort(SORTERS[sort]);

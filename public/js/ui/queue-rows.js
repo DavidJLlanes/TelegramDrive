@@ -1,6 +1,7 @@
 // Fila de la cola de reproducción (carátula, título, tiempo, subir/bajar/quitar y arrastrar). La usan el panel flotante y la pantalla completa.
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
+import { pressable } from '../core/press.js';
 import { thumbUrl } from '../core/api.js';
 import { trackTitle } from '../core/tags.js';
 import { formatTime } from '../core/format.js';
@@ -35,7 +36,7 @@ export function queueRow(file, position, { ops, current, last }) {
   },
   h('span', { class: 'queue-no' }, playing ? icon('play') : position + 1),
   thumb(file),
-  h('span', { class: 'queue-main' }, h('span', { class: 'queue-title' }, trackTitle(file)), h('span', { class: 'queue-sub' }, file.tags?.artist || file.parent)),
+  h('span', { class: 'queue-main' }, h('span', { class: 'queue-title', ...pressable(() => ops.jump(position)) }, trackTitle(file)), h('span', { class: 'queue-sub' }, file.tags?.artist || file.parent)),
   h('span', { class: 'queue-time' }, file.tags?.duration ? formatTime(file.tags.duration) : ''),
   btn('Subir', 'arrowUp', () => ops.move(position, position - 1), position === 0),
   btn('Bajar', 'arrowDown', () => ops.move(position, position + 1), position === last),

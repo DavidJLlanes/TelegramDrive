@@ -2,6 +2,7 @@
 import { paintColor } from './folder-styles-data.js';
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
+import { pressable } from '../core/press.js';
 import { tint } from '../core/color.js';
 import { displayMeta, displayName } from '../core/tags.js';
 import { formatBytes, formatDate } from '../core/format.js';
@@ -20,8 +21,8 @@ import { fileMenu, folderMenu } from './actions.js';
 import { fileCover } from './covers.js';
 import { kindLabel } from './list-head.js';
 
-const checkbox = (key) => h('button', {
-  class: 'check', type: 'button', role: 'checkbox', 'aria-checked': String(isSelected(key)), 'aria-label': 'Seleccionar',
+const checkbox = (key, label) => h('button', {
+  class: 'check', type: 'button', role: 'checkbox', 'aria-checked': String(isSelected(key)), 'aria-label': `Seleccionar ${label}`,
   onclick: (e) => { e.stopPropagation(); toggleSelected(key); },
 }, icon('check'));
 
@@ -32,12 +33,11 @@ export function folderCard(folder) {
   const key = folderKey(folder);
   const open = clickOr(key, () => navigate(folder.path));
   const card = h('div', {
-    class: `sleeve${isSelected(key) ? ' selected' : ''}`, tabindex: 0, role: 'link', 'aria-label': `Carpeta ${folder.name}`, onclick: open,
+    class: `sleeve${isSelected(key) ? ' selected' : ''}`, role: 'listitem', onclick: open,
     dataset: { path: folder.path },
-    onkeydown: (e) => e.key === 'Enter' && open(),
     oncontextmenu: (e) => { e.preventDefault(); openMenu(e.currentTarget, folderMenu(folder), folderSheet(folder)); },
-  }, h('span', { class: 'sleeve-name', title: folder.name }, folder.name), folder.icon === 'none' ? null : icon(folder.icon || 'folder'),
-    checkbox(key),
+  }, h('span', { class: 'sleeve-name', title: folder.name, 'aria-label': `Carpeta ${folder.name}`, ...pressable(open, 'link') }, folder.name), folder.icon === 'none' ? null : icon(folder.icon || 'folder'),
+    checkbox(key, folder.name),
     folder.music === false ? null : h('button', {
       class: 'sleeve-play', 'aria-label': `Reproducir ${folder.name}`, title: 'Reproducir la música de esta carpeta',
       onclick: (e) => { e.stopPropagation(); playFolder(folder.path); },
@@ -55,12 +55,12 @@ export function fileCard(file, list) {
   const open = clickOr(key, () => openFile(file, list()));
   const name = displayName(file);
   return enhanceCard(h('div', {
-    class: `tile kind-${file.kind}${file.id === appState.get().playingId ? ' playing' : ''}${isSelected(key) ? ' selected' : ''}`, tabindex: 0, role: 'button', 'aria-label': name,
-    dataset: { id: file.id }, onclick: open, onkeydown: (e) => e.key === 'Enter' && open(),
+    class: `tile kind-${file.kind}${file.id === appState.get().playingId ? ' playing' : ''}${isSelected(key) ? ' selected' : ''}`, role: 'listitem',
+    dataset: { id: file.id }, onclick: open,
     oncontextmenu: (e) => { e.preventDefault(); openMenu(e.currentTarget, fileMenu(file, list()), fileSheet(file)); },
   },
-  fileCover(file), checkbox(key),
-  h('div', { class: 'tile-body' }, h('div', { class: 'tile-name', title: file.name }, name),
+  fileCover(file), checkbox(key, name),
+  h('div', { class: 'tile-body' }, h('div', { class: 'tile-name', title: file.name, ...pressable(open) }, name),
     h('div', { class: 'tile-meta' }, displayMeta(file).map((text) => h('span', {}, text)))),
   h('span', { class: 'tile-col', title: kindLabel(file) }, kindLabel(file)),
   h('span', { class: 'tile-col num' }, formatBytes(file.size)),

@@ -1,6 +1,7 @@
 // Tarjetas de la biblioteca (álbumes, artistas, géneros, listas) con portada, color propio y botón de reproducir.
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
+import { pressable } from '../core/press.js';
 import { tint } from '../core/color.js';
 import { thumbUrl, api } from '../core/api.js';
 import { navigateLib } from '../core/router.js';
@@ -23,8 +24,8 @@ export function card({ title, sub, cover, seed, glyph, round, open, play }) {
   if (cover) art.prepend(coverImage(art, cover, { loading: 'lazy' }));
   art.append(h('button', { class: 'card-play', 'aria-label': `Reproducir ${title}`, onclick: (e) => { e.stopPropagation(); play(); } }, icon('play')));
   return h('div', {
-    class: 'card', tabindex: 0, role: 'link', 'aria-label': title, onclick: open, onkeydown: (e) => e.key === 'Enter' && open(),
-  }, art, h('div', { class: 'card-title', title }, title), h('div', { class: 'card-sub' }, sub));
+    class: 'card', role: 'listitem', onclick: open,
+  }, art, h('div', { class: 'card-title', title, ...pressable(open, 'link') }, title), h('div', { class: 'card-sub' }, sub));
 }
 
 export const albumCard = (a, { showArtist = true } = {}) => card({
