@@ -5,7 +5,8 @@ import { leave } from '../core/motion.js';
 import { trapFocus } from '../core/focus-trap.js';
 
 /** Diálogo modal genérico: devuelve una promesa con el valor confirmado o null si se cancela. */
-export function dialog({ title, content, confirmLabel = 'Aceptar', danger = false, hideCancel = false, onConfirm }) {
+/** `extra`: botones adicionales [{ label, value }] que cierran el diálogo devolviendo su `value`. */
+export function dialog({ title, content, confirmLabel = 'Aceptar', danger = false, hideCancel = false, onConfirm, extra = [] }) {
   return new Promise((resolve) => {
     const previous = document.activeElement;
     const back = () => close(null); // «atrás» del navegador: cancela
@@ -19,7 +20,8 @@ export function dialog({ title, content, confirmLabel = 'Aceptar', danger = fals
       } },
     h('h2', {}, title), content,
     h('div', { class: 'dialog-actions' },
-      !hideCancel && h('button', { class: 'btn', type: 'button', onclick: () => close(null) }, 'Cancelar'), ok));
+      !hideCancel && h('button', { class: 'btn', type: 'button', onclick: () => close(null) }, 'Cancelar'),
+      ...extra.map((b) => h('button', { class: 'btn', type: 'button', onclick: () => close(b.value) }, b.label)), ok));
     const overlay = h('div', { class: 'overlay', onmousedown: (e) => e.target === overlay && close(null) }, form);
     overlay.addEventListener('keydown', (e) => e.key === 'Escape' && close(null));
     document.body.append(overlay);

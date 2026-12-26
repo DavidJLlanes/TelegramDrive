@@ -96,6 +96,7 @@ html[data-nav="morph"]::view-transition-new(root) { animation: vt-fade-in-plain 
   }
   .overlay.leaving:not(:has(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select)) > .dialog { animation: sheet-out 0.26s var(--in) forwards !important; }
   .dialog-actions .btn { flex: 1; min-height: 46px; }
+  .dialog-actions:has(> :nth-child(3)) { flex-direction: column-reverse; } /* tres botones: apilados, el principal arriba */
 }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes sheet-out { to { transform: translateY(100%); } }
