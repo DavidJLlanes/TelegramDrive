@@ -1,9 +1,9 @@
-// Ajustes del ecualizador y del fundido, guardados en este navegador.
+// Ajustes del ecualizador, la mezcla entre canciones y el volumen igualado, guardados en este navegador.
 import { PRESETS, clampGain } from './presets.js';
 
 const KEY = 'tgd.audiofx';
-export const FADE_CHOICES = [0, 2, 4, 6];
-export const DEFAULTS = Object.freeze({ eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0 });
+export const FADE_CHOICES = [0, 2, 4, 6, 8, 10, 12]; // segundos de mezcla entre canciones
+export const DEFAULTS = Object.freeze({ eq: false, preset: 'flat', gains: [0, 0, 0, 0, 0], fade: 0, normalize: true });
 
 /** Normaliza lo leído (puede venir corrupto o de una versión anterior). */
 export function sanitize(raw) {
@@ -14,6 +14,7 @@ export function sanitize(raw) {
     preset: r.preset in PRESETS || r.preset === 'custom' ? r.preset : 'flat',
     gains,
     fade: FADE_CHOICES.includes(r.fade) ? r.fade : 0,
+    normalize: r.normalize !== false,
   };
 }
 

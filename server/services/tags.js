@@ -29,12 +29,32 @@ async function bytes(tg, message, start, end) {
   return Buffer.concat(parts);
 }
 
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#', Cb: 'B', Fb: 'E' };
+// Camelot (1A–12B) → nota: A = menor, B = mayor
+const CAMELOT_MINOR = ['G#', 'D#', 'A#', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
+const CAMELOT_MAJOR = ['B', 'F#', 'C#', 'G#', 'D#', 'A#', 'F', 'C', 'G', 'D', 'A', 'E'];
+
+/** Tonalidad de la etiqueta TKEY en formato «Am» / «F#» ('' si no se entiende). Acepta «A minor», «Bbm», «8A»… */
+export function toneOf(raw) {
+  const t = String(raw ?? '').trim().replace(/♯/g, '#').replace(/♭/g, 'b');
+  const cam = /^(1[0-2]|[1-9])\s*([AB])$/i.exec(t);
+  if (cam) return cam[2].toUpperCase() === 'A' ? `${CAMELOT_MINOR[cam[1] - 1]}m` : CAMELOT_MAJOR[cam[1] - 1];
+  const m = /^([A-Ga-g])([#b]?)\s*(m|min|minor|maj|major)?$/i.exec(t);
+  if (!m) return '';
+  let note = m[1].toUpperCase() + m[2];
+  note = FLAT[note] ?? note;
+  if (!NOTES.includes(note)) return '';
+  return /^m(in(or)?)?$/i.test(m[3] ?? '') && !/^maj/i.test(m[3] ?? '') ? `${note}m` : note;
+}
+
 function normalize(common) {
   const artist = clean(common.artist);
   const band = clean(common.albumartist) || artist;
   return {
     title: clean(common.title), artist, band, album: clean(common.album), genre: clean(common.genre?.[0], 80),
     track: int(common.track?.no), disc: int(common.disk?.no), year: int(common.year),
+    bpm: Math.round(Number(common.bpm) || 0), key: toneOf(common.key), // TBPM / TKEY: mandan sobre lo medido
   };
 }
 

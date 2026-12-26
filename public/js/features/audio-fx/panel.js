@@ -17,7 +17,7 @@ import { FADE_CHOICES } from './settings.js';
 
 const isIos = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-/** Panel flotante del ecualizador y el fundido. `ctl`: { get(), update(patch), setBand(i, db), supported }. */
+/** Panel flotante de sonido. `ctl`: { get(), update(patch), setBand(i, db), supported, canMix }. */
 export function createFxPanel(ctl) {
   let root = null;
   const close = () => { leave(root); root = null; };
@@ -32,15 +32,21 @@ export function createFxPanel(ctl) {
     const preset = h('select', { class: 'fl-select', 'aria-label': 'Preajuste', disabled: !s.eq, onchange: (e) => ctl.update({ preset: e.target.value, gains: [...PRESETS[e.target.value].gains] }) },
       s.preset === 'custom' ? h('option', { value: 'custom', selected: true }, 'Personalizado') : null,
       groups(s.preset));
-    const fade = h('select', { class: 'fl-select', 'aria-label': 'Fundido', onchange: (e) => ctl.update({ fade: Number(e.target.value) }) },
+    const fade = h('select', { class: 'fl-select', 'aria-label': 'Mezcla entre canciones', disabled: !ctl.canMix, onchange: (e) => ctl.update({ fade: Number(e.target.value) }) },
       FADE_CHOICES.map((n) => h('option', { value: n, selected: s.fade === n }, n ? `${n} segundos` : 'Desactivado')));
     fill(root.querySelector('.fx-body'),
       h('section', {}, h('label', { class: 'fx-switch' }, h('input', { type: 'checkbox', checked: s.eq, onchange: (e) => ctl.update({ eq: e.target.checked }) }), h('strong', {}, 'Ecualizador')), preset,
         h('div', { class: 'fx-bands' }, sliders),
         isIos ? h('p', { class: 'fx-note' }, 'En iPhone y iPad el ecualizador puede cortar la música al bloquear la pantalla. Si te pasa, desactívalo.') : null,
         ctl.supported ? null : h('p', { class: 'fx-note' }, 'Este navegador no admite el ecualizador.')),
-      h('section', {}, h('strong', {}, 'Fundido entre canciones'), fade,
-        h('p', { class: 'fx-note' }, 'La canción baja de volumen al final y la siguiente sube al empezar. En iPhone no tiene efecto (el sistema controla el volumen).')));
+      h('section', {}, h('strong', {}, 'Mezcla entre canciones'), fade,
+        h('p', { class: 'fx-note' }, ctl.canMix
+          ? 'El final de cada canción suena a la vez que el principio de la siguiente, como en una sesión de DJ.'
+          : 'En iPhone y iPad el sistema controla el volumen de las web apps, así que la mezcla no puede aplicarse.')),
+      h('section', {}, h('label', { class: 'fx-switch' }, h('input', { type: 'checkbox', checked: s.normalize, onchange: (e) => ctl.update({ normalize: e.target.checked }) }), h('strong', {}, 'Igualar volumen')),
+        h('p', { class: 'fx-note' }, ctl.canMix
+          ? 'Cada canción se mide al reproducirla por primera vez y las más fuertes se bajan al nivel de las demás. Con el ecualizador activado también se suben las flojas.'
+          : 'En iPhone y iPad solo funciona con el ecualizador activado (el sistema no deja cambiar el volumen de otra forma).')));
   }
 
   return {

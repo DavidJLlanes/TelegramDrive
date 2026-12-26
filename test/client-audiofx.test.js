@@ -20,8 +20,9 @@ test('fadeGain: desactivado, duración desconocida o pista muy corta', () => {
 test('sanitize recupera de datos corruptos', () => {
   assert.deepEqual(sanitize(null), DEFAULTS);
   assert.deepEqual(sanitize({ eq: 'sí', preset: 'x', gains: [1, 2], fade: 3 }), DEFAULTS);
-  const ok = sanitize({ eq: true, preset: 'rock', gains: [50, -50, 3, 0, 1], fade: 4 });
-  assert.deepEqual(ok, { eq: true, preset: 'rock', gains: [12, -12, 3, 0, 1], fade: 4 });
+  const ok = sanitize({ eq: true, preset: 'rock', gains: [50, -50, 3, 0, 1], fade: 10, normalize: false });
+  assert.deepEqual(ok, { eq: true, preset: 'rock', gains: [12, -12, 3, 0, 1], fade: 10, normalize: false });
+  assert.equal(sanitize({}).normalize, true); // igualar volumen viene activado
 });
 test('cada preajuste tiene una ganancia por banda y dentro de rango', () => {
   for (const p of Object.values(PRESETS)) { assert.equal(p.gains.length, BANDS.length); p.gains.forEach((g) => assert.equal(clampGain(g), g)); }

@@ -27,7 +27,8 @@ function row(file, list, { extraMenu, albumArtist }) {
   h('span', { class: 'track-no' }, eq(), h('span', { class: 'track-num' }, t.track || '')),
   h('span', { class: 'track-main' },
     h('span', { class: 'track-title', ...pressable(open) }, trackTitle(file), isSaved(file.id) ? h('span', { class: 'track-saved', title: 'Disponible sin conexión' }, icon('cloud')) : null),
-    t.artist && t.artist !== albumArtist ? h('span', { class: 'track-artist' }, t.artist) : null),
+    t.artist && t.artist !== albumArtist ? h('span', { class: 'track-artist' }, t.artist) : null,
+    file.insight?.label ? h('span', { class: 'track-bpm' }, file.insight.label) : null), // BPM y tono (listas inteligentes)
   h('span', { class: 'track-meta' }, t.duration ? formatTime(t.duration) : formatBytes(file.size)),
   moreButton(items, () => fileSheet(file)));
 }

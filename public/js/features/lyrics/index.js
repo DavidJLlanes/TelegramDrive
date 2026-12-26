@@ -11,7 +11,8 @@ import { look } from '../now-playing/settings.js';
 const current = () => queueTracks().find((f) => f.id === appState.get().playingId) ?? null;
 const panel = createLyricsPanel(current);
 
-onAudioReady((_audio, bar) => {
+onAudioReady((audio, bar) => {
+  panel.attach(audio);
   const button = h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'Letra', title: 'Letra', onclick: panel.toggle }, icon('lyrics'));
   bar.querySelector('.audio-volume')?.prepend(button);
   let lastId = null;

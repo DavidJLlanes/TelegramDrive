@@ -1,5 +1,5 @@
 // Genera un "mp3" mínimo con cabecera ID3v2.3 para probar la lectura de etiquetas.
-const FRAMES = { title: 'TIT2', artist: 'TPE1', album: 'TALB', band: 'TPE2', track: 'TRCK', genre: 'TCON', year: 'TYER', disc: 'TPOS' };
+const FRAMES = { title: 'TIT2', artist: 'TPE1', album: 'TALB', band: 'TPE2', track: 'TRCK', genre: 'TCON', year: 'TYER', disc: 'TPOS', bpm: 'TBPM', key: 'TKEY' };
 
 const frame = (id, body) => {
   const head = Buffer.alloc(10);

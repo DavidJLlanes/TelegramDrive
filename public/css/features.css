@@ -89,6 +89,12 @@
 .ly-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-lg) var(--font-display); }
 .ly-body { overflow: auto; min-height: 80px; }
 .ly-text { white-space: pre-wrap; line-height: 1.65; font-size: var(--fs-lg); }
+.ly-body { position: relative; }
+.ly-lines { display: grid; gap: 2px; padding: 30% 0; }
+.ly-line { margin: 0; padding: 6px 8px; border-radius: var(--r-sm); font-size: var(--fs-lg); line-height: 1.45; color: var(--muted); cursor: pointer; transition: color 0.25s, background 0.25s, transform 0.25s; }
+.ly-line:hover { background: var(--sunken); }
+.ly-line.on { color: var(--ink); font-weight: 700; transform: translateX(4px); }
+.ly-line.gap { opacity: 0.5; }
 .ly-empty { margin: 0; color: var(--muted); }
 .ly-edit { width: 100%; resize: vertical; min-height: 200px; }
 .ly-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

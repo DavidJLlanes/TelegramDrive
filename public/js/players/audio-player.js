@@ -205,9 +205,13 @@ export const audioControls = {
   active: () => Boolean(bar && !bar.hidden && queue.current()),
   toggle: () => audio && toggle(),
   next: () => audio && go(queue.next()),
+  /** ¿Hay una canción después de esta que sonaría sola al acabar? (No con «repetir una».) */
+  hasNext: () => Boolean(queue.length) && queue.repeat !== 'one' && (queue.position < queue.length || queue.repeat === 'all'),
+  /** Pasa a la siguiente como si la actual hubiera terminado (la usa la mezcla entre canciones). */
+  mixNext: () => { if (!audio || queue.repeat === 'one') return false; const next = queue.next(true); if (!next) return false; go(next); return true; },
   prev: () => audio && go(queue.prev()),
   seekBy: (seconds) => { if (audio?.duration) audio.currentTime = Math.min(Math.max(audio.currentTime + seconds, 0), audio.duration); },
-  volumeBy: (delta) => { audio.volume = Math.min(Math.max(audio.volume + delta, 0), 1); audio.muted = false; ui.vol.value = audio.volume; fill(ui.vol, audio.volume); prefs.save('volume', audio.volume); syncVolume(); },
+  volumeBy: (delta) => { audio.volume = Math.min(Math.max(Number(ui.vol.value) + delta, 0), 1); audio.muted = false; ui.vol.value = audio.volume; fill(ui.vol, audio.volume); prefs.save('volume', audio.volume); syncVolume(); },
   mute: () => { audio.muted = !audio.muted; syncVolume(); },
 };
 

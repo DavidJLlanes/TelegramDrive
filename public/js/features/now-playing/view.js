@@ -17,6 +17,8 @@ import { pop } from '../../ui/pop.js';
 import { look } from './settings.js';
 import { attachWave } from '../waveform/seek.js';
 import { followPeaks } from '../waveform/follow.js';
+import { knownAnalysis, onAnalysis } from '../music-analysis/store.js';
+import { camelot } from '../music-analysis/core.js';
 
 let root = null;
 const currentFile = () => queueTracks().find((f) => f.id === appState.get().playingId) ?? null;
@@ -32,6 +34,12 @@ export function openNowPlaying(audio, bar) {
   const art = h('div', { class: 'np-art' }, icon('music', 'big'));
   const title = h('h2', { class: 'np-title' });
   const sub = h('p', { class: 'np-sub' });
+  const meta = h('p', { class: 'np-meta' }); // BPM y tonalidad, cuando se conocen
+  const paintMeta = () => {
+    const a = knownAnalysis(currentFile()?.id);
+    meta.textContent = a ? [a.bpm ? `${Math.round(a.bpm)} BPM` : '', a.tone ? `${a.tone} · ${camelot(a.tone)}` : ''].filter(Boolean).join('   ·   ') : '';
+  };
+  const stopMeta = onAnalysis((id) => { if (id === currentFile()?.id) paintMeta(); });
   const seek = h('input', { class: 'range', type: 'range', min: 0, max: 1000, value: 0, 'aria-label': 'Posición' });
   const cur = h('span', {}, '0:00'); const dur = h('span', {}, '0:00');
   const play = h('button', { class: 'btn btn-icon np-btn np-play', type: 'button', 'aria-label': 'Reproducir/Pausar', onclick: proxy(bar, 'Reproducir/Pausar') });
@@ -72,7 +80,7 @@ export function openNowPlaying(audio, bar) {
     const file = currentFile();
     if (!root || !file || file.id === shownId) return;
     shownId = file.id;
-    title.textContent = trackTitle(file); sub.textContent = trackSubtitle(file);
+    title.textContent = trackTitle(file); sub.textContent = trackSubtitle(file); paintMeta();
     for (const el of [art, title, sub]) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
     fill(art, icon('music', 'big'));
     bg.style.backgroundImage = '';
@@ -97,7 +105,7 @@ export function openNowPlaying(audio, bar) {
   function close() {
     for (const ev of ['timeupdate', 'loadedmetadata']) audio.removeEventListener(ev, tick);
     for (const ev of ['play', 'pause']) audio.removeEventListener(ev, sync);
-    document.removeEventListener('keydown', onKey); stopLook(); follow.stop(); scopeView.destroy();
+    document.removeEventListener('keydown', onKey); stopLook(); stopMeta(); follow.stop(); scopeView.destroy();
     leave(root); root = null;
     if (previous?.isConnected) previous.focus();
   }
@@ -111,7 +119,7 @@ export function openNowPlaying(audio, bar) {
         onclick: (e) => { const b = e.currentTarget; pop(b); openAspectMenu(b, { leave: close, stop: () => { close(); proxy(bar, 'Cerrar reproductor')(); } }); },
       }, h('span', { class: 'mt-lines', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')))),
     h('div', { class: 'np-main' }, artBox, panes.lyrics, panes.queue, panes.scope,
-      h('div', { class: 'np-text' }, title, sub),
+      h('div', { class: 'np-text' }, title, sub, meta),
       h('div', { class: 'np-seek' }, cur, seek, dur),
       h('div', { class: 'np-controls' }, control(bar, 'Orden aleatorio', 'shuffle', 'np-small'), control(bar, 'Anterior', 'prev'), play,
         control(bar, 'Siguiente', 'next'), control(bar, 'Repetir', 'repeat', 'np-small'))));

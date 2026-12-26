@@ -1,7 +1,7 @@
 // Grafo de Web Audio compartido. Un elemento <audio> solo admite UNA conexión con Web Audio, así que el ecualizador y el osciloscopio
 // la comparten: el grafo se crea la primera vez que alguien lo pide (nunca al arrancar) y desde entonces el sonido pasa por él hasta
 // que se recarga la aplicación. En iPhone, pasar el audio por Web Audio puede cortar la música con la pantalla bloqueada.
-const ORDER = { eq: 0 }; // los insertos se encadenan en este orden (los desconocidos, al final)
+const ORDER = { norm: -1, eq: 0 }; // los insertos se encadenan en este orden (los desconocidos, al final)
 
 /** Grafo: fuente → insertos (ecualizador…) → salida, más «tomas» que solo escuchan (analizadores). */
 export function createGraph(ctx, source) {

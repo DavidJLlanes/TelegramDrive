@@ -20,6 +20,7 @@ import musicDownloads from './music-downloads/index.js';
 import coverRescan from './cover-rescan/index.js';
 import coverAssign from './cover-assign/index.js';
 import folderImages from './folder-images/index.js';
+import insights from './insights/index.js';
 
 const FEATURES = [
   accessLog,
@@ -36,6 +37,7 @@ const FEATURES = [
   coverRescan,
   coverAssign,
   folderImages,
+  insights,
 ];
 
 export function bootFeatures({ db, tg, catalog }) {
