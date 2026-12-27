@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UploadQueue, isRetryable } from '../public/js/features/uploads/queue.js';
 import { createFolderEnsurer } from '../public/js/features/uploads/folders.js';
+import { walkEntries } from '../public/js/features/uploads/scan.js';
+import { checkInBatches } from '../public/js/features/uploads/check.js';
 
 const err = (status, message = 'x') => Object.assign(new Error(message), { status });
 const idle = (q) => new Promise((resolve) => { q.onIdle = resolve; });
@@ -76,4 +78,34 @@ test('un fallido se puede reintentar con otro nombre o ignorar', async () => {
   assert.equal(other.status, 'skipped');
   assert.deepEqual([idle.done, idle.failed, idle.skipped], [1, 0, 1]);
   assert.equal(q.retry(bad), false, 'solo se reintentan los fallidos');
+});
+
+const fileEntry = (name, { fails = 0, size = 5 } = {}) => {
+  let left = fails;
+  return { name, isFile: true, isDirectory: false, file: (ok, bad) => { if (left > 0) { left -= 1; bad(Object.assign(new Error('x'), { name: 'NotFoundError' })); } else ok({ name, size }); } };
+};
+const dirEntry = (name, children, fails = false) => ({ name, isFile: false, isDirectory: true, createReader: () => {
+  const lots = [children.slice(0, 2), children.slice(2), []].filter((l, i) => l.length || i === 2);
+  return { readEntries: (ok, bad) => (fails ? bad(Object.assign(new Error('x'), { name: 'NotReadableError' })) : ok(lots.shift())) };
+} });
+
+test('arrastrar carpetas: lo ilegible se apunta y el resto se lee', async () => {
+  const r = await walkEntries([
+    dirEntry('A', [fileEntry('1.mp3'), fileEntry('mala.mp3', { fails: 99 }), fileEntry('3.mp3', { fails: 1 }), fileEntry('Thumbs.db')]),
+    dirEntry('B', [], true),
+    dirEntry('C', [dirEntry('CD1', [fileEntry('x.mp3')])]),
+  ], [0, 0]);
+  assert.deepEqual(r.entries.map((e) => e.rel), ['A/1.mp3', 'A/3.mp3', 'C/CD1/x.mp3']);
+  assert.deepEqual(r.failed, [{ rel: 'A/mala.mp3', folder: false, reason: 'NotFoundError' }, { rel: 'B', folder: true, reason: 'NotReadableError' }]);
+});
+
+test('la comprobación de repetidos va por tandas que caben en el servidor y conserva los índices', async () => {
+  const entries = Array.from({ length: 3000 }, (_, i) => ({ file: { name: `Canción ñ ${i} ${'á'.repeat(60)}.mp3`, size: i }, rel: `Disco/${i}.mp3` }));
+  const sizes = [];
+  const r = await checkInBatches('/', entries, async (_path, body) => {
+    sizes.push(Buffer.byteLength(JSON.stringify(body)));
+    return { same: body.items.flatMap((it, i) => (it.size === 0 || it.size === 2999 ? [i] : [])), differs: body.items.flatMap((it, i) => (it.size === 1500 ? [i] : [])) };
+  });
+  assert.ok(sizes.length > 1 && Math.max(...sizes) < 256 * 1024);
+  assert.deepEqual(r, { same: [0, 2999], differs: [1500] });
 });

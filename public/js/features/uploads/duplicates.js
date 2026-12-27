@@ -2,16 +2,10 @@ import { h } from '../../core/dom.js';
 import { http } from '../../core/api.js';
 import { formatBytes } from '../../core/format.js';
 import { dialog } from '../../ui/modal.js';
+import { checkInBatches } from './check.js';
 
-const dirOf = (rel) => rel.split('/').slice(0, -1).join('/');
-
-/** Pregunta al servidor qué entradas ya existen en el destino. Si falla, se sube todo (la comprobación es opcional). */
-export async function findDuplicates(base, entries) {
-  try {
-    const items = entries.map(({ file, rel }) => ({ dir: dirOf(rel), name: file.name, size: file.size }));
-    return await http.post('files/check', { parent: base, items });
-  } catch { return { same: [], differs: [] }; }
-}
+/** Entradas que ya existen en el destino: { same, differs } (índices). */
+export const findDuplicates = (base, entries) => checkInBatches(base, entries, http.post);
 
 /**
  * Devuelve las entradas a subir según la elección: omitir todo lo repetido (mismo nombre en el destino, sea o no del mismo

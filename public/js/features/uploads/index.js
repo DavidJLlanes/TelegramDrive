@@ -3,13 +3,14 @@ import { h } from '../../core/dom.js';
 import { api, uploadFile } from '../../core/api.js';
 import { appState } from '../../core/store.js';
 import { reload, refreshStats } from '../../core/drive.js';
-import { toast } from '../../ui/toast.js';
+import { toast, toastError } from '../../ui/toast.js';
 import { promptText } from '../../ui/modal.js';
 import { UploadQueue } from './queue.js';
 import { createFolderEnsurer } from './folders.js';
 import { findDuplicates, resolveDuplicates } from './duplicates.js';
 import { createPanel } from './panel.js';
-import { scanDrop } from './scan.js';
+import { scanDrop, isJunk } from './scan.js';
+import { confirmUnreadable } from './unreadable.js';
 
 const folders = createFolderEnsurer((parent, name) => api.createFolder(parent, name));
 const panel = createPanel({
@@ -67,7 +68,18 @@ async function enqueue(entries, base) {
   queue.add(chosen.map(({ file, rel }) => ({ file, rel, base })));
 }
 
-export const enqueueUploads = (files) => enqueueEntries([...files].map((file) => ({ file, rel: file.webkitRelativePath || '' })));
+export const enqueueUploads = (files) => enqueueEntries([...files].filter((file) => !isJunk(file.name)).map((file) => ({ file, rel: file.webkitRelativePath || '' })));
+
+/** Sube lo soltado. La lectura arranca ya (dentro del evento drop); lo ilegible se avisa y no impide subir el resto. */
+async function uploadDropped(dataTransfer) {
+  const { path: base, section } = appState.get(); // el destino es la carpeta abierta al soltar, aunque se navegue mientras se lee
+  const reading = scanDrop(dataTransfer);
+  if (section !== 'files') { toast('Abre una carpeta para subir archivos'); return; }
+  const slow = setTimeout(() => toast('Leyendo las carpetas…'), 800);
+  const { entries, failed } = await reading.finally(() => clearTimeout(slow));
+  if (failed.length && !(await confirmUnreadable(failed, entries.length))) return;
+  await enqueue(entries, base);
+}
 
 export function pickFiles({ directory = false } = {}) {
   if (appState.get().section !== 'files') { toast('Abre una carpeta para subir archivos'); return; }
@@ -97,6 +109,6 @@ export function enableDropZone() {
   window.addEventListener('drop', (e) => {
     e.preventDefault(); hide();
     if (!isFiles(e)) return;
-    scanDrop(e.dataTransfer).then(enqueueEntries).catch(() => toast('No se pudo leer lo que soltaste', { type: 'error' }));
+    uploadDropped(e.dataTransfer).catch(toastError);
   });
 }
