@@ -87,3 +87,18 @@ test('letras: un .lrc con el mismo nombre en la carpeta se importa', async () =>
   assert.match(r.json.lyrics.text, /^\[00:01\.00\]Hola/);
   assert.equal((await h.call('POST', `/api/lyrics/${ids['c.mp3']}/import`)).res.status, 404);
 });
+
+test('espera de Telegram: 429 con los segundos y mensaje en español; no se insiste mientras dura', async () => {
+  const { createFloodGate } = await import('../server/telegram/flood-gate.js');
+  let t = 0; let hits = 0;
+  const guard = createFloodGate(() => t);
+  const sendText = h.tg.sendText;
+  h.tg.sendText = () => guard('text', async () => { hits += 1; throw Object.assign(new Error('A wait of 960 seconds is required'), { errorMessage: 'FLOOD', seconds: 960 }); });
+  const a = await h.call('POST', '/api/folders', { parent: '/', name: 'Nueva' });
+  t = 60_000;
+  const b = await h.call('POST', '/api/folders', { parent: '/', name: 'Nueva' });
+  h.tg.sendText = sendText;
+  assert.equal(a.res.status, 429); assert.equal(a.res.headers.get('retry-after'), '960');
+  assert.deepEqual([a.json.code, a.json.retryAfter, b.json.retryAfter, hits], ['FLOOD_WAIT', 960, 900, 1]);
+  assert.match(a.json.error, /esperar 16 minutos/);
+});

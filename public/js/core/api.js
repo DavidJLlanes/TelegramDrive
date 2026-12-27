@@ -1,6 +1,7 @@
 // Cliente HTTP. Todas las URLs son relativas al documento: la app funciona bajo cualquier prefijo (/telegram/).
 export class ApiError extends Error {
-  constructor(status, message, code) { super(message); this.status = status; this.code = code; }
+  /** `retryAfter`: segundos que pide esperar Telegram (solo con código FLOOD_WAIT). */
+  constructor(status, message, code, retryAfter) { super(message); this.status = status; this.code = code; this.retryAfter = retryAfter; }
 }
 
 const listeners = new Set();
@@ -23,7 +24,7 @@ async function request(path, { method = 'GET', body, query } = {}) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && path !== 'auth/login') listeners.forEach((fn) => fn());
-    throw new ApiError(res.status, data.error || `Error ${res.status}`, data.code);
+    throw new ApiError(res.status, data.error || `Error ${res.status}`, data.code, data.retryAfter);
   }
   return data;
 }
@@ -122,7 +123,7 @@ export async function uploadFile(file, parent, onProgress) {
     xhr.onload = () => {
       const data = JSON.parse(xhr.responseText || '{}');
       if (xhr.status >= 200 && xhr.status < 300) resolve(data);
-      else reject(new ApiError(xhr.status, data.error || `Error ${xhr.status}`));
+      else reject(new ApiError(xhr.status, data.error || `Error ${xhr.status}`, data.code, data.retryAfter));
     };
     xhr.onerror = () => reject(new ApiError(0, `Se cortó la conexión durante la subida (${(file.size / 1048576).toFixed(1)} MB)`));
     xhr.onabort = () => reject(new ApiError(0, 'Subida cancelada'));

@@ -6,6 +6,7 @@ import { CustomFile } from 'telegram/client/uploads.js';
 import { TAG } from './codec.js';
 import { config } from '../config/index.js';
 import { HttpError } from '../utils/errors.js';
+import { createFloodGate } from './flood-gate.js';
 
 const { TelegramClient, Api } = telegram;
 const { StringSession } = sessions;
@@ -19,6 +20,7 @@ export class TelegramService {
     this.client = null;
     this.chat = TelegramService.parseChat(config.telegram.chat);
     this.messageCache = new Map();
+    this.guard = createFloodGate();
   }
 
   /** "me", "@usuario" o el ID numérico de un grupo o canal (-100…). */
@@ -93,17 +95,17 @@ export class TelegramService {
   }
 
   sendText(text) {
-    return this.client.sendMessage(this.chat, { message: text });
+    return this.guard('text', () => this.client.sendMessage(this.chat, { message: text }));
   }
 
   async sendFile({ path, name, size, caption, onProgress }) {
-    return this.client.sendFile(this.chat, {
+    return this.guard('file', () => this.client.sendFile(this.chat, {
       file: new CustomFile(name, size, path),
       caption,
       forceDocument: true,
       workers: 4,
       progressCallback: onProgress ? (p) => onProgress(Number(p)) : undefined,
-    });
+    }));
   }
 
   async editText(id, text) {

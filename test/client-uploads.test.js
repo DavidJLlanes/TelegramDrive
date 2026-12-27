@@ -109,3 +109,50 @@ test('la comprobación de repetidos va por tandas que caben en el servidor y con
   assert.ok(sizes.length > 1 && Math.max(...sizes) < 256 * 1024);
   assert.deepEqual(r, { same: [0, 2999], differs: [1500] });
 });
+
+const flood = (seconds, extra = {}) => Object.assign(err(429, 'espera'), { retryAfter: seconds, ...extra });
+
+test('espera de Telegram al enviar: se para toda la cola y sigue sola, sin fallos ni reintentos gastados', async () => {
+  const calls = [];
+  let first = true;
+  const q = new UploadQueue({ concurrency: 1, retries: 0, run: async (job) => {
+    calls.push([job.file.name, Date.now()]);
+    if (first) { first = false; throw flood(0.1); }
+    return { size: 1 };
+  } });
+  const done = idle(q); q.add(mk(3));
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(calls.length, 1);
+  assert.ok(q.running && q.jobs.every((j) => j.status === 'queued' && j.waitUntil > Date.now()));
+  const s = await done;
+  assert.deepEqual([s.done, s.failed], [3, 0]);
+  assert.ok(calls[1][1] - calls[0][1] >= 1000);
+});
+
+test('espera al crear carpetas: los archivos de carpetas ya creadas siguen subiendo', async () => {
+  const order = []; let blocked = true;
+  const q = new UploadQueue({ concurrency: 1, run: async (job) => {
+    if (job.file.name === 'f0' && blocked) { blocked = false; throw flood(0.1, { onlyJob: true }); }
+    order.push(job.file.name); return { size: 1 };
+  } });
+  const done = idle(q); q.add(mk(3));
+  assert.equal((await done).done, 3);
+  assert.deepEqual(order, ['f1', 'f2', 'f0']);
+});
+
+test('carpetas: no pide las que existen, espacia las nuevas y no insiste durante una espera', async () => {
+  let t = 0; const waits = []; const made = []; let block = false;
+  const f = createFolderEnsurer(async (parent, name) => { made.push(`${parent}|${name}`); if (block) throw flood(960); }, {
+    listFolders: async () => ['/Ya', '/Ya/CD1'], now: () => t, wait: async (ms) => { waits.push(ms); t += ms; }, pace: { max: 2, windowMs: 60_000 },
+  });
+  assert.equal(await f.ensure('/', 'Ya/CD1/a.mp3'), '/Ya/CD1');
+  assert.deepEqual(made, []);
+  await Promise.all(['A', 'B', 'C'].map((d) => f.ensure('/', `${d}/x.mp3`)));
+  assert.deepEqual([made.length, waits], [3, [60_000]]);
+  block = true; t += 120_000;
+  const r = await Promise.allSettled(['D', 'E'].map((d) => f.ensure('/', `${d}/x.mp3`)));
+  assert.ok(r.every((x) => x.reason.onlyJob && x.reason.retryAfter === 960));
+  assert.equal(made.length, 4); // la segunda ni se pide
+  block = false; t += 961_000;
+  assert.equal(await f.ensure('/', 'E/x.mp3'), '/E');
+});

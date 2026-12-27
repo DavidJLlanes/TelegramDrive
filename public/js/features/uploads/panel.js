@@ -3,6 +3,8 @@ import { leave } from '../../core/motion.js';
 import { icon } from '../../core/icons.js';
 import { formatBytes } from '../../core/format.js';
 
+const clock = (ms) => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
 /**
  * Panel flotante de subidas. `controller`: { running(), retryFailed(), retry(job), rename(job), skip(job?) }.
  * Cabecera y pie fijos (solo se desplaza la lista); los fallidos suben arriba con sus acciones. Se puede cerrar siempre:
@@ -38,6 +40,7 @@ export function createPanel(controller) {
     if (job.status === 'skipped') return 'Ignorado';
     if (job.retrying) return `Reintentando (${job.attempt})…`;
     if (job.status === 'running') return job.progress >= 1 ? 'Enviando a Telegram…' : `Subiendo… ${Math.round(job.progress * 100)} %`;
+    if (job.waitUntil > Date.now()) return `Telegram pide esperar: sigue sola a las ${clock(job.waitUntil)}`;
     return 'En cola';
   };
 

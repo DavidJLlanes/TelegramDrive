@@ -12,7 +12,7 @@ import { createPanel } from './panel.js';
 import { scanDrop, isJunk } from './scan.js';
 import { confirmUnreadable } from './unreadable.js';
 
-const folders = createFolderEnsurer((parent, name) => api.createFolder(parent, name));
+const folders = createFolderEnsurer((parent, name) => api.createFolder(parent, name), { listFolders: () => api.folders().then((r) => r.folders) });
 const panel = createPanel({
   running: () => queue.running,
   retryFailed: () => queue.retryFailed(),
