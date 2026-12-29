@@ -59,6 +59,8 @@ export class FakeTelegram {
     for (const m of list.sort((a, b) => b.id - a.id)) yield m;
   }
 
+  async *iterAll({ minId = 0 } = {}) { yield* FakeTelegram.prototype.iterTagged.call(this, { minId }); }
+
   async sendText(text) { return this.#store({ message: text }); }
 
   async sendFile({ path, name, size, caption }) {
@@ -73,6 +75,7 @@ export class FakeTelegram {
   }
 
   async rewriteText(id, text) {
+    if (id <= 0) return (await this.sendText(text)).id;
     try { await this.editText(id, text); return id; } catch (err) {
       if (!err.editExpired) throw err;
       const sent = await this.sendText(text);

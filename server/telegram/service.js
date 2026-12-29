@@ -89,7 +89,13 @@ export class TelegramService {
     return Boolean(this.client?.connected);
   }
 
-  /** Mensajes etiquetados, del más nuevo al más antiguo. `minId` > 0 limita a los posteriores (sync incremental). */
+  /** Todos los mensajes de la app leyendo el historial, del más nuevo al más antiguo. Es lo que usa la sincronización: el
+   *  buscador de Telegram (iterTagged) puede dejarse mensajes, sobre todo los más antiguos cuando hay miles. */
+  async *iterAll({ minId = 0 } = {}) {
+    for await (const message of this.client.iterMessages(this.chat, { minId })) if (message.message?.startsWith(TAG)) yield message;
+  }
+
+  /** Mensajes etiquetados según el buscador de Telegram, del más nuevo al más antiguo. `minId` > 0 limita a los posteriores (sync incremental). */
   async *iterTagged({ minId = 0, tag = TAG } = {}) {
     for await (const message of this.client.iterMessages(this.chat, { search: tag, minId })) yield message;
   }
@@ -122,6 +128,7 @@ export class TelegramService {
 
   /** Como editText, pero si Telegram ya no deja editar (48 h) publica un mensaje nuevo y borra el antiguo. Devuelve el id vigente. */
   async rewriteText(id, text) {
+    if (id <= 0) return (await this.sendText(text)).id; // carpeta reconstruida (services/folder-rescue.js): aún no tenía mensaje
     try {
       await this.editText(id, text);
       return id;
@@ -134,7 +141,8 @@ export class TelegramService {
     }
   }
 
-  async remove(ids) {
+  async remove(all) {
+    const ids = all.filter((id) => id > 0);
     for (let i = 0; i < ids.length; i += 100) {
       await this.client.deleteMessages(this.chat, ids.slice(i, i + 100), { revoke: true });
     }

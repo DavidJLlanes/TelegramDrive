@@ -1,7 +1,5 @@
 // Copia el contenido de la app de un chat de Telegram a otro (p. ej. de Mensajes guardados a un grupo privado).
 // No borra nada del origen y se puede repetir: lo que ya está en el destino se omite.
-import { TAG } from '../telegram/codec.js';
-
 const keyOf = (m) => `${m.message}|${m.media?.document?.size ?? 0}`;
 
 /**
@@ -19,11 +17,11 @@ export async function migrateChat({ tg, from, to, dryRun = false, log = () => {}
   const target = await tg.forChat(to, '--to');
 
   const existing = new Set();
-  for await (const m of target.iterTagged({ tag: TAG })) existing.add(keyOf(m));
+  for await (const m of target.iterAll()) existing.add(keyOf(m));
 
   const pending = [];
   let bytes = 0;
-  for await (const m of source.iterTagged({ tag: TAG })) {
+  for await (const m of source.iterAll()) {
     if (existing.has(keyOf(m))) continue;
     pending.push(m);
     bytes += Number(m.media?.document?.size ?? 0);

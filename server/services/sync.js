@@ -1,6 +1,7 @@
 import { toRecord } from './records.js';
 import { inChunks, isUniqueViolation } from '../db/database.js';
 import { suffixed } from '../utils/paths.js';
+import { missingFolders, rescueFolders } from './folder-rescue.js';
 
 const BATCH = 500;
 const MASS_MIN = 20;    // por debajo de este tamaño, podar siempre
@@ -45,7 +46,7 @@ export class Syncer {
       this.files.refreshHidden(this.tree.hiddenIds);
     };
 
-    for await (const message of this.tg.iterTagged({ minId: full ? 0 : last })) {
+    for await (const message of this.tg.iterAll({ minId: full ? 0 : last })) {
       this.state.scanned += 1;
       maxId = Math.max(maxId, message.id);
       const record = toRecord(message);
@@ -57,10 +58,24 @@ export class Syncer {
     flush();
 
     if (full) this.#prune(seen, chatChanged ? Infinity : maxId, chatChanged || confirmPrune);
+    if (full) this.#rescue();
     this.db.meta.set('last_msg_id', maxId);
     this.db.meta.set('chat', chat);
     if (chatChanged) console.log(`[sync] el chat de almacenamiento cambió a ${chat}: índice reconstruido`);
-    console.log(`[sync] ${full ? 'completa' : 'incremental'}: ${this.state.scanned} mensajes revisados`);
+    console.log(`[sync] ${full ? 'completa' : 'incremental'}: ${this.state.scanned} mensajes revisados, ${this.tree.byId.size} carpetas`);
+    if (!full && missingFolders(this.db).length) {
+      console.warn('[sync] hay archivos cuyas carpetas no están en el índice: se relee todo el historial');
+      await this.#run(true, false);
+    }
+  }
+
+  /** Tras leer todo el historial, reconstruye las carpetas que se necesitan y no han aparecido. */
+  #rescue() {
+    const lost = missingFolders(this.db).length;
+    if (!lost) return;
+    const { byPath, byAlbum } = rescueFolders({ db: this.db, tree: this.tree });
+    this.files.refreshHidden(this.tree.hiddenIds);
+    console.warn(`[sync] ${lost} carpetas no están en Telegram: ${byPath} reconstruidas por su ruta y ${byAlbum} por su álbum`);
   }
 
   #apply(r) {
