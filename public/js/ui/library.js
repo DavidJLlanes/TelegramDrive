@@ -8,7 +8,7 @@ import { albumCard, artistCard, genreCard, playlistCard } from './cards.js';
 import { trackList } from './track-list.js';
 import { chunkedList } from './chunked-list.js';
 import { toastError } from './toast.js';
-import { emptyBlock, skeletons } from './empty.js';
+import { emptyBlock, failedBlock, skeletons } from './empty.js';
 import { libraryQuery, filterItems, filterTracks } from './library-filter.js';
 
 function emptyState(view, tagging) {
@@ -44,6 +44,7 @@ export function renderLibrary(container) {
   const { lib } = s;
   clear(container);
   if (lib.loading) { container.append(h('div', { class: 'cards' }, skeletons('tile'))); return; }
+  if (lib.failed) { container.append(failedBlock(lib.failed, reload)); return; }
   const q = libraryQuery(s.query);
   if (['album', 'playlist', 'offline'].includes(lib.view)) {
     if (!lib.tracks.length) { container.append(emptyState(lib.view, s.stats?.tagging)); return; }

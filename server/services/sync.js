@@ -74,6 +74,20 @@ export class Syncer {
     }
   }
 
+  /** Quita de `stale` (en el sitio) las carpetas que contienen, a cualquier nivel, archivos que siguen en Telegram. */
+  #keepInUse(stale, staleFiles) {
+    if (!stale.length) return;
+    const used = new Set();
+    for (const { id, folder } of this.db.stmt('SELECT msg_id AS id, folder FROM files').all()) {
+      if (staleFiles.has(id)) continue;
+      for (let cur = folder; cur && !used.has(cur); cur = this.tree.get(cur)?.parent) used.add(cur);
+    }
+    const kept = stale.filter((id) => used.has(id));
+    if (!kept.length) return;
+    console.warn(`[sync] Telegram no devolvió ${kept.length} carpetas que siguen teniendo archivos: se conservan`);
+    stale.splice(0, stale.length, ...stale.filter((id) => !used.has(id)));
+  }
+
   /** Borra del índice lo que ya no está en Telegram. Solo ids <= maxId: no toca subidas hechas durante el escaneo. */
   #prune(seen, maxId, force = false) {
     const known = this.files.allIds().length + this.tree.byId.size + this.playlists.allMsgIds().length;
@@ -84,6 +98,8 @@ export class Syncer {
     const staleFiles = this.files.allIds().filter((id) => id <= maxId && !seen.has(id));
     const staleFolders = this.tree.allMsgIds().filter((f) => f.id <= maxId && !seen.has(f.id)).map((f) => f.folderId);
     const stalePlaylists = this.playlists.allMsgIds().filter((p) => p.msgId <= maxId && !seen.has(p.msgId));
+    // Una carpeta que aún contiene archivos o carpetas vivos no se da por borrada: seguramente la búsqueda de Telegram no la devolvió.
+    this.#keepInUse(staleFolders, new Set(staleFiles));
     // Protección: una búsqueda incompleta de Telegram haría parecer borrado casi todo. Si faltan más de la mitad (con una
     // biblioteca de cierta entidad), no se poda nada hasta que el usuario lo confirme (POST /api/refresh {confirmPrune:true}).
     const stale = staleFiles.length + staleFolders.length + stalePlaylists.length;

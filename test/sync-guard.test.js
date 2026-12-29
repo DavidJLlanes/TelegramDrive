@@ -37,3 +37,15 @@ test('si Telegram "pierde" más de la mitad (búsqueda incompleta), no se poda h
   assert.equal(done.files, 17);
   assert.equal(done.sync.pruneBlocked, null);
 });
+
+test('carpetas que Telegram no devuelve pero siguen teniendo archivos: se conservan; las vacías se podan', async () => {
+  await call('POST', '/api/folders', { parent: '/', name: 'Música' });
+  await call('POST', '/api/folders', { parent: '/Música', name: 'CD1' });
+  await call('POST', '/api/folders', { parent: '/', name: 'Sin nada' });
+  h.tg.addFile({ folder: h.catalog.tree.resolve('/Música/CD1'), name: 'dentro.mp3' });
+  await call('POST', '/api/refresh'); await h.waitSync();
+  [...h.tg.messages.values()].filter((m) => !m.media).forEach((m) => h.tg.messages.delete(m.id)); // la búsqueda «pierde» las carpetas
+  await call('POST', '/api/refresh'); await h.waitSync();
+  assert.deepEqual((await call('GET', '/api/list?path=/')).json.folders.map((f) => f.name), ['Música']);
+  assert.equal((await call('GET', '/api/list?path=/M%C3%BAsica/CD1')).json.files.length, 1);
+});

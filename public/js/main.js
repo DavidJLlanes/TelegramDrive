@@ -1,6 +1,6 @@
 import { api, onUnauthorized } from './core/api.js';
 import { appState } from './core/store.js';
-import { loadPath, watchSync } from './core/drive.js';
+import { loadPath, retryPath, watchSync } from './core/drive.js';
 import { loadLibrary } from './core/library.js';
 import { loadTrash } from './core/trash.js';
 import { loadPage } from './core/page.js';
@@ -88,7 +88,8 @@ async function boot() {
   }
 }
 
-const setOffline = () => appState.set({ offline: !navigator.onLine });
+const setOffline = () => { appState.set({ offline: !navigator.onLine }); if (navigator.onLine) retryPath(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retryPath(); });
 window.addEventListener('online', setOffline);
 window.addEventListener('offline', setOffline);
 setOffline();

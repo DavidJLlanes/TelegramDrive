@@ -9,7 +9,7 @@ import { createFab } from './fab.js';
 import { createSidebar } from './sidebar.js';
 import { createSectionTabs } from './section-tabs.js';
 import { createPageHeader } from './page-header.js';
-import { renderExplorer, releaseExplorer, updateExplorer } from './explorer.js';
+import { renderExplorer, releaseExplorer, updateExplorer, foldersMissing } from './explorer.js';
 import { markPlaying } from './live-marks.js';
 import { createTabBar } from './tab-bar.js';
 import { trackScroll } from './compact-head.js';
@@ -25,6 +25,7 @@ function sameContent(last, s, render) {
   if (!last || last.render !== render) return false;
   const prev = last.s;
   for (const k of new Set([...Object.keys(prev), ...Object.keys(s)])) if (!IGNORED.has(k) && prev[k] !== s[k]) return false;
+  if (render === renderExplorer && foldersMissing(prev) !== foldersMissing(s)) return false; // el aviso de carpetas perdidas depende del recuento
   return render !== renderLibrary || s.lib.items.length > 0 || s.lib.tracks.length > 0 || JSON.stringify(prev.stats?.tagging) === JSON.stringify(s.stats?.tagging);
 }
 

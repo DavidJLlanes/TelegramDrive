@@ -33,7 +33,8 @@ function subtitle(s) {
   const parts = [];
   if (s.folders.length) parts.push(plural(s.folders.length, 'carpeta', 'carpetas'));
   if (s.total) parts.push(plural(s.total, 'archivo', 'archivos'));
-  return parts.length ? parts.join(' y ') : 'Sin contenido todavía';
+  if (s.failed) return '';
+  return parts.length ? parts.join(' y ') : s.path === '/' ? '' : 'Sin contenido todavía';
 }
 
 function tools(s) {
@@ -58,7 +59,7 @@ function trashHead(s) {
 }
 
 // Lo único de lo que depende la cabecera: con cualquier otro cambio (qué suena, qué está marcado…) no se repinta.
-const DEPENDS = ['section', 'path', 'folders', 'files', 'total', 'loading', 'results', 'found', 'lib', 'trash', 'page', 'sort', 'view', 'filters', 'offlineTick'];
+const DEPENDS = ['section', 'path', 'folders', 'files', 'total', 'loading', 'failed', 'results', 'found', 'lib', 'trash', 'page', 'sort', 'view', 'filters', 'offlineTick'];
 
 function headFor(s) {
   if (s.results !== null) return folderHead(s);

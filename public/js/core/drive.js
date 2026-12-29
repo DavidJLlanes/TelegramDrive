@@ -7,6 +7,7 @@ import { loadTrash } from './trash.js';
 import { loadPage } from './page.js';
 import { viewHash, SEARCH_VIEW } from './views.js';
 import { cachedList, storeList } from './list-cache.js';
+import { retryDelay } from './retry-delay.js';
 
 let token = 0;
 /** Invalida las cargas en curso (la última navegación gana, sea carpeta o biblioteca). */
@@ -15,15 +16,28 @@ export const isCurrent = (t) => t === token;
 
 const PAGE = 300;
 
-export async function loadPath(path = appState.get().path) {
+let retryTimer; let tries = 0; let lost = false; // lost: lo que se ve no está confirmado por el servidor
+
+/** Reintenta la carpeta que no se pudo cargar (al pasar un rato, al volver la conexión o al volver a la app). */
+export function retryPath() {
+  clearTimeout(retryTimer);
+  const { section, results, path } = appState.get();
+  if (lost && section === 'files' && results === null) loadPath(path, { again: true });
+}
+
+export async function loadPath(path = appState.get().path, { again = false } = {}) {
   const mine = nextToken();
+  clearTimeout(retryTimer);
+  if (!again) tries = 0;
+  lost = false;
   const { sort } = appState.get();
   const cached = cachedList(path, sort); // lo último visto se pinta ya, sin esqueleto ni parpadeo
   appState.set({ section: 'files', selected: [], selectMode: false, path, loadingMore: false, query: '', results: null, found: null,
-    ...(cached ? { folders: cached.folders, files: cached.files, total: cached.total, loading: false } : { loading: true }) });
+    failed: null, ...(cached ? { folders: cached.folders, files: cached.files, total: cached.total, loading: false } : { loading: true }) });
   try {
     const data = await api.list(path, { sort, limit: PAGE });
     if (mine !== token) return;
+    tries = 0;
     const changed = storeList(data.path, sort, data);
     // Igual que lo ya pintado: no se toca nada (ni se rehacen las tarjetas)
     if (cached && !changed && data.path === path && data.files.length <= cached.files.length) {
@@ -34,8 +48,15 @@ export async function loadPath(path = appState.get().path) {
     api.folders().then(({ folders }) => appState.set({ folderPaths: folders })).catch(() => {});
   } catch (err) {
     if (mine !== token) return;
-    appState.set({ loading: false, folders: [], files: [], total: 0 });
-    toastError(err);
+    const wait = retryDelay(err, tries);
+    if (wait !== null) { // corte de red o servidor reiniciándose: se conserva lo último visto y se reintenta solo
+      lost = true;
+      if (!tries && cached) toastError(new Error('No se pudo actualizar la carpeta. Se reintenta solo.'));
+      tries += 1;
+      retryTimer = setTimeout(retryPath, wait);
+      if (cached) return;
+    }
+    appState.set({ loading: false, folders: [], files: [], total: 0, failed: err.status ? err.message : 'No hay conexión con el servidor.' });
   }
 }
 

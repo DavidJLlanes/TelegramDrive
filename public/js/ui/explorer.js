@@ -1,8 +1,9 @@
 import { h, clear } from '../core/dom.js';
-import { emptyBlock, skeletons } from './empty.js';
+import { emptyBlock, failedBlock, skeletons } from './empty.js';
 import { icon } from '../core/icons.js';
 import { appState } from '../core/store.js';
-import { loadMore } from '../core/drive.js';
+import { loadMore, loadPath } from '../core/drive.js';
+import { syncNow } from './sync-now.js';
 import { pickFiles } from '../features/uploads/index.js';
 import { applyFileFilters, explorerBars } from '../core/explorer-ext.js';
 import { createFolder } from './actions.js';
@@ -17,7 +18,16 @@ import { sortFiles } from './sorting.js';
 let live = []; // listas virtualizadas en pantalla, para soltarlas al repintar
 let main = null; // la de la carpeta actual: { list, files }, que crece con el scroll
 
+/** ¿La raíz sale vacía pero hay archivos indexados? Entonces faltan las carpetas en el índice, no los archivos. */
+export const foldersMissing = (s) => s.path === '/' && !s.folders.length && !s.files.length && s.stats?.files > 0;
+
 function emptyState(s) {
+  if (s.failed) return failedBlock(s.failed, () => loadPath(s.path));
+  if (foldersMissing(s)) return emptyBlock({
+    glyph: 'refresh', title: 'Faltan tus carpetas en el índice',
+    text: `Tus ${s.stats.files.toLocaleString('es-ES')} archivos siguen en Telegram, pero la app no encuentra sus carpetas. Sincroniza para volver a leerlas.`,
+    actions: [{ label: 'Sincronizar', icon: 'refresh', primary: true, run: syncNow }],
+  });
   return emptyBlock({
     glyph: 'cloud', title: s.path === '/' ? 'Tu unidad está vacía' : 'Esta carpeta está vacía',
     text: 'Arrastra archivos aquí o súbelos desde tu dispositivo. También puedes crear una carpeta.',
@@ -79,12 +89,12 @@ export function renderExplorer(container) {
 }
 
 // Lo que obliga a rehacer la lista. El resto (qué suena, qué está marcado, más páginas) se actualiza sobre lo ya pintado.
-const STRUCTURE = ['section', 'path', 'folders', 'results', 'found', 'sort', 'view', 'filters', 'loading', 'offlineTick'];
+const STRUCTURE = ['failed', 'section', 'path', 'folders', 'results', 'found', 'sort', 'view', 'filters', 'loading', 'offlineTick'];
 const extended = (a, b) => b.length > a.length && (!a.length || (a[0] === b[0] && a.at(-1) === b[a.length - 1]));
 
 /** Aplica los cambios de `prev` a `s` tocando solo las tarjetas afectadas. Devuelve false si hay que pintar la lista de nuevo. */
 export function updateExplorer(container, prev, s) {
-  if (STRUCTURE.some((k) => prev[k] !== s[k])) return false;
+  if (STRUCTURE.some((k) => prev[k] !== s[k]) || foldersMissing(prev) !== foldersMissing(s)) return false; // el recuento puede llegar después de la lista
   if (prev.files !== s.files) {
     const plain = applyFileFilters(s.files, s) === s.files;
     if (!main || !plain || !extended(prev.files, s.files)) return false;

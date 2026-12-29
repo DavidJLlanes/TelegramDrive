@@ -37,5 +37,6 @@ export const appState = createStore({
   selected: [], selectMode: false, found: null, offline: false, trash: { loading: true, folders: [], files: [], days: 30 },
   section: 'files', lib: { view: 'albums', loading: true, items: [], tracks: [] },
   path: '/', folders: [], files: [], folderPaths: [], total: 0, loadingMore: false, loading: true, query: '', results: null,
+  failed: null, // mensaje si la carpeta no se pudo cargar: nunca se da por vacía una carpeta que el servidor no ha confirmado
   view: prefs.view, sort: prefs.sort, stats: null, playingId: null,
 });

@@ -10,6 +10,12 @@ export function emptyBlock({ glyph, title, text, actions = [] }) {
     actions.length ? h('div', { class: 'empty-actions' }, actions.map((a) => h('button', { class: `btn${a.primary ? ' btn-primary' : ''}`, type: 'button', onclick: a.run }, a.icon ? icon(a.icon) : null, a.label))) : null);
 }
 
+/** Algo que no se pudo cargar: se dice claramente, sin hacerlo pasar por vacío. */
+export const failedBlock = (reason, retry) => emptyBlock({
+  glyph: 'refresh', title: 'No se pudo cargar', text: `${reason.replace(/\.?$/, '.')} Tus archivos siguen en Telegram.`,
+  actions: [{ label: 'Reintentar', icon: 'refresh', primary: true, run: retry }],
+});
+
 const line = (w) => { const el = h('span', { class: 'sk-line' }); el.style.setProperty('--w', `${w}%`); return el; };
 
 /** `kind`: 'tile' (cuadrícula con título y meta), 'row' (lista) o 'card'. */

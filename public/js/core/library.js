@@ -5,7 +5,6 @@ import { nextToken, isCurrent } from './drive.js';
 import { offlineTracks } from './offline.js';
 import { cachedView, storeView } from './library-cache.js';
 import { onAppStart } from './hooks.js';
-import { toastError } from '../ui/toast.js';
 
 async function fetchView({ view, a, b }) {
   switch (view) {
@@ -34,8 +33,8 @@ export async function loadLibrary(route) {
     if (!appState.get().folderPaths.length) api.folders().then(({ folders }) => appState.set({ folderPaths: folders })).catch(() => {});
   } catch (err) {
     if (!isCurrent(mine) || cached) return; // sin red se sigue viendo lo guardado
-    appState.set({ lib: { view, a, b, loading: false, items: [], tracks: [] } });
-    toastError(err);
+    // No se da por vacía una biblioteca que no se pudo leer
+    appState.set({ lib: { view, a, b, loading: false, items: [], tracks: [], failed: err.status ? err.message : 'No hay conexión con el servidor.' } });
   }
 }
 

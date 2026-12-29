@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UploadQueue, isRetryable } from '../public/js/features/uploads/queue.js';
 import { createFolderEnsurer } from '../public/js/features/uploads/folders.js';
+import { retryDelay } from '../public/js/core/retry-delay.js';
 import { walkEntries } from '../public/js/features/uploads/scan.js';
 import { checkInBatches } from '../public/js/features/uploads/check.js';
 
@@ -155,4 +156,10 @@ test('carpetas: no pide las que existen, espacia las nuevas y no insiste durante
   assert.equal(made.length, 4); // la segunda ni se pide
   block = false; t += 961_000;
   assert.equal(await f.ensure('/', 'E/x.mp3'), '/E');
+});
+
+test('carpeta que no carga: se reintenta si es red o servidor, no si el servidor la rechaza', () => {
+  assert.deepEqual([0, 1, 9].map((n) => retryDelay(new TypeError('Failed to fetch'), n)), [2000, 5000, 30_000]);
+  assert.equal(retryDelay(err(502), 0), 2000);
+  assert.equal(retryDelay(err(404), 0), null);
 });

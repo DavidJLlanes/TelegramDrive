@@ -73,7 +73,7 @@
 @media (hover: hover) { .tile:hover .cover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(13 26 44 / 0.14), 0 16px 28px -12px rgb(13 26 44 / 0.45); } }
 .tile.playing .cover { box-shadow: 0 0 0 3px var(--accent), 0 12px 26px -12px rgb(13 26 44 / 0.5); }
 .tile:active .cover { transform: scale(0.98); }
-.empty .empty-actions .icon { width: 18px; height: 18px; margin: 0; opacity: 1; stroke-width: 1.8; color: inherit; }
+.empty .empty-actions .icon { width: 18px; height: 18px; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; opacity: 1; stroke-width: 1.8; color: inherit; }
 
 /* Botón de menú en la pantalla completa: el mismo de la app, en blanco translúcido sobre el fondo de la carátula */
 .np .menu-toggle.np-menu { color: #fff; background: rgb(255 255 255 / 0.12); }
