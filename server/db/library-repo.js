@@ -45,6 +45,6 @@ export class LibraryRepo {
     if (band !== undefined) { where.push(`${BAND} = ?`); args.push(band); }
     if (album !== undefined) { where.push(`${ALBUM} = ?`); args.push(album); }
     if (genre) { where.push('f.genre = ?'); args.push(genre); }
-    return this.db.stmt(`${PATHS} SELECT ${F_COLS} FROM ${FROM} WHERE ${where.join(' AND ')} LIMIT 10000`).all(...args);
+    return this.db.stmt(`${PATHS} SELECT ${F_COLS} FROM ${FROM} WHERE ${where.join(' AND ')}`).all(...args);
   }
 }

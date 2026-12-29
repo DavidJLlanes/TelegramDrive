@@ -2,7 +2,6 @@
 import { api } from './api.js';
 import { appState } from './store.js';
 import { nextToken, isCurrent } from './drive.js';
-import { toastError } from '../ui/toast.js';
 
 export async function loadTrash() {
   const mine = nextToken();
@@ -12,7 +11,6 @@ export async function loadTrash() {
     if (isCurrent(mine)) appState.set({ trash: { loading: false, ...data } });
   } catch (err) {
     if (!isCurrent(mine)) return;
-    appState.set({ trash: { loading: false, folders: [], files: [], days: 30 } });
-    toastError(err);
+    appState.set({ trash: { loading: false, folders: [], files: [], days: 30, failed: err.status ? err.message : 'No hay conexión con el servidor.' } });
   }
 }

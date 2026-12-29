@@ -4,7 +4,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** ¿Merece la pena reintentar? Cortes de red y errores del servidor sí; rechazos (4xx) y cancelaciones no. */
 export const isRetryable = (err) => {
   if (err?.message === 'Subida cancelada') return false;
-  return err?.status === 0 || err?.status >= 500;
+  return err?.status === 0 || err?.status >= 500 || err?.status === 429 || err?.status === 408; // 429 sin plazo: límite de Nginx, pasajero
 };
 
 /** Espera que pide Telegram, en ms (0 si el error no es de ese tipo). Un segundo de margen. */

@@ -3,26 +3,14 @@
 //   1. lo que falta se pregunta a Telegram uno a uno, por su id, y lo que sigue existiendo se conserva;
 //   2. si aun así hay muchas bajas, no se toca nada hasta que el usuario lo confirma;
 //   3. antes de quitar se guarda una copia del índice en data/index-backups.
-import fs from 'node:fs';
-import path from 'node:path';
 import { toRecord } from './records.js';
 import { inChunks } from '../db/database.js';
-import { config } from '../config/index.js';
+import { saveIndexCopy } from './index-copy.js';
 
-const KEEP_COPIES = 3;
 const GUARD_FROM = 20; // con bibliotecas más pequeñas no se pide confirmación
 
 /** Bajas que se aceptan sin preguntar: el 5 % de la biblioteca, entre 5 y 100. */
 export const maxSilent = (known) => (known < GUARD_FROM ? Infinity : Math.min(100, Math.max(5, Math.floor(known * 0.05))));
-
-function saveCopy(db, dir = path.join(config.dataDir, 'index-backups')) {
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const file = path.join(dir, `index-${Date.now()}.db`);
-  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
-  fs.chmodSync(file, 0o600);
-  fs.readdirSync(dir).filter((f) => /^index-\d+\.db$/.test(f)).sort().slice(0, -KEEP_COPIES).forEach((f) => fs.rmSync(path.join(dir, f), { force: true }));
-  return file;
-}
 
 export class IndexPruner {
   constructor({ tg, db, tree, files, playlists }) { Object.assign(this, { tg, db, tree, files, playlists }); }
@@ -80,7 +68,7 @@ export class IndexPruner {
       console.warn(`[sync] ${stale} de ${known} elementos ya no están en Telegram: no se quitan hasta que se confirme`);
       return { alive, blocked: { stale, known } };
     }
-    const copy = saveCopy(this.db); // si no se puede guardar la copia (disco lleno…), falla y no se quita nada
+    const copy = saveIndexCopy(this.db, 'limpieza'); // si no se puede guardar la copia (disco lleno…), falla y no se quita nada
     this.db.tx(() => {
       playlists.forEach((p) => this.playlists.remove(p.id));
       this.files.remove(files);

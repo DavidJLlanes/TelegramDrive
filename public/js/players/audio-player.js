@@ -26,11 +26,10 @@ let recovery = null;
 const trackUrl = (file) => (isSaved(file.id) ? `${contentUrl(file.id)}?offline=1` : contentUrl(file.id));
 
 /** Guarda la cola y la posición (solo ids) para retomar al volver a abrir la aplicación. */
-const MAX_SAVED = 5000;
+const MAX_SAVED = 20_000;
 function persist() {
   lastSave = Date.now();
   if (!queue.length) return;
-  // colas enormes: se guarda una ventana alrededor de la pista actual (el servidor limita la consulta al restaurar)
   const start = queue.length > MAX_SAVED ? Math.max(0, queue.index - 100) : 0;
   saveResume({ ids: queue.ordered.slice(start, start + MAX_SAVED).map((f) => f.id), pos: queue.index - start, time: audio?.currentTime ?? 0, shuffle: queue.shuffle, repeat: queue.repeat });
 }
@@ -47,7 +46,6 @@ function build() {
   audio = new Audio();
   audio.preload = 'metadata';
   // Sin deslizador de volumen (móvil y pantallas estrechas): siempre al 100 % y manda el volumen del sistema.
-  // Antes quedaba al 80 % (−2 dB) sin forma de subirlo en el móvil. Al 100 % el audio sale tal cual, sin pérdida.
   audio.volume = matchMedia('(max-width: 900px)').matches ? 1 : prefs.volume;
 
   ui.title = h('div', { class: 'audio-title' });

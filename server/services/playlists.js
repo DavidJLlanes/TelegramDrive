@@ -57,8 +57,9 @@ export class Playlists {
       let nextIds = ids === undefined ? list.ids : this.#audioIds(ids);
       if (add !== undefined) nextIds = this.#audioIds([...nextIds, ...(Array.isArray(add) ? add.map(Number) : [])]);
       if (nextIds.length > MAX_PLAYLIST) throw badRequest(`Una lista admite hasta ${MAX_PLAYLIST} canciones`);
-      await this.tg.editText(list.msgId, encodePlaylist({ id, name: nextName, ids: nextIds }));
-      this.repo.upsert({ id, msgId: list.msgId, name: nextName, ids: nextIds });
+      // Con más de 48 h Telegram no deja editar el mensaje: se publica uno nuevo
+      const msgId = await this.tg.rewriteText(list.msgId, encodePlaylist({ id, name: nextName, ids: nextIds }));
+      this.repo.upsert({ id, msgId, name: nextName, ids: nextIds });
       return { id, name: nextName, tracks: nextIds.length };
     });
   }

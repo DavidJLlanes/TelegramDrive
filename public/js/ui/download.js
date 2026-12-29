@@ -1,4 +1,7 @@
-import { contentUrl, zipUrl, thumbUrl } from '../core/api.js';
+import { contentUrl, zipUrl, thumbUrl, http } from '../core/api.js';
+import { toastError } from './toast.js';
+
+const MAX_IDS_IN_URL = 200; // más no caben en una dirección (Nginx las rechaza)
 
 function click(href, name) {
   const a = document.createElement('a');
@@ -25,4 +28,7 @@ export async function downloadCover(file) {
 
 /** ZIP de una carpeta (`{ path }`) o de una selección de archivos (`{ ids }`), en streaming. */
 // `download` evita que el navegador abandone la aplicación si el servidor responde con un error (carpeta vacía, sesión caducada).
-export const downloadZip = (target) => click(zipUrl(target), '');
+export async function downloadZip(target) {
+  if (!(target.ids?.length > MAX_IDS_IN_URL)) { click(zipUrl(target), ''); return; }
+  try { click(zipUrl(await http.post('zip', { ids: target.ids })), ''); } catch (err) { toastError(err); }
+}

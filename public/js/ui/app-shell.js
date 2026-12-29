@@ -60,7 +60,8 @@ export function renderShell(root, { onLogout }) {
     const offline = s.offline || s.stats?.health?.ok === false;
     banner.hidden = !offline;
     banner.textContent = s.offline ? 'Sin conexión: puedes escuchar la música guardada en este dispositivo.'
-      : 'Telegram no responde ahora mismo. Se reintenta solo; mientras tanto no se podrán abrir archivos nuevos.';
+      : /grupo|sesión/.test(s.stats?.health?.reason ?? '') ? s.stats.health.reason
+        : 'Telegram no responde ahora mismo. Se reintenta solo; mientras tanto no se podrán abrir archivos nuevos.';
     if (!sync?.running && !sync?.error && !sync?.pruneBlocked && s.stats?.retag?.running) {
       syncNote.hidden = false;
       syncNote.textContent = `Actualizando etiquetas… quedan ${s.stats.retag.pending ?? 0}.`;

@@ -10,7 +10,6 @@ registerIcons({ filter: '<path d="M4 7h16M7 12h10M10 17h4"/>' });
 
 appState.set({ filters: { ...DEFAULT_FILTERS } });
 
-const MAX_AUTOLOAD = 3000;
 let last = 0;
 addFileFilter((files, s) => {
   const out = filterFiles(files, s.filters);
@@ -29,9 +28,9 @@ addExplorerTool((s) => (hasFiles(s) ? filterTool(s, set) : null));
 
 /** Con un filtro activo hay que tener cargada toda la carpeta, o faltarían coincidencias de las páginas siguientes. */
 async function completeList() {
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 500; i += 1) {
     const s = appState.get();
-    if (!isActive(s.filters) || s.results !== null || s.files.length >= s.total || s.files.length >= MAX_AUTOLOAD) return;
+    if (!isActive(s.filters) || s.results !== null || s.files.length >= s.total) return;
     await loadMore();
   }
 }

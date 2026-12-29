@@ -105,7 +105,7 @@ export const thumbUrl = (id) => url(`files/${id}/thumb`, { v: coverStamp ? `2.${
 export const folderImageUrl = (folder) => url(`folder-image/${folder.id}`, { v: folder.image }).href;
 export const previewUrl = (id) => url(`files/${id}/preview`).href;
 /** ZIP de una carpeta (`path`) o de una selección (`ids`). Se descarga navegando a la URL (la cookie de sesión va sola). */
-export const zipUrl = ({ path, ids }) => url('zip', ids ? { ids: ids.join(',') } : { path }).href;
+export const zipUrl = ({ path, ids, ticket }) => url('zip', ticket ? { ticket } : ids ? { ids: ids.join(',') } : { path }).href;
 export const shareUrl = (token) => new URL(`share/${token}`, document.baseURI).href;
 
 /** Subida con progreso (XHR, porque fetch no expone progreso de subida). */

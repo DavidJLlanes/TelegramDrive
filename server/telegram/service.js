@@ -7,6 +7,7 @@ import { TAG } from './codec.js';
 import { config } from '../config/index.js';
 import { HttpError } from '../utils/errors.js';
 import { createFloodGate } from './flood-gate.js';
+import { readHistory, findChatProblem } from './history.js';
 
 const { TelegramClient, Api } = telegram;
 const { StringSession } = sessions;
@@ -21,6 +22,7 @@ export class TelegramService {
     this.chat = TelegramService.parseChat(config.telegram.chat);
     this.messageCache = new Map();
     this.guard = createFloodGate();
+    this.touched = null; // Set con los ids que la app escribe mientras se lee el chat (services/sync.js)
   }
 
   /** "me", "@usuario" o el ID numérico de un grupo o canal (-100…). */
@@ -85,6 +87,9 @@ export class TelegramService {
     await this.client.getMe();
   }
 
+  /** Motivo por el que el grupo ya no sirve para guardar ('' si está bien). */
+  chatProblem() { return findChatProblem(this.client, this.chat); }
+
   get connected() {
     return Boolean(this.client?.connected);
   }
@@ -92,7 +97,7 @@ export class TelegramService {
   /** Todos los mensajes de la app leyendo el historial, del más nuevo al más antiguo. Es lo que usa la sincronización: el
    *  buscador de Telegram (iterTagged) puede dejarse mensajes, sobre todo los más antiguos cuando hay miles. */
   async *iterAll({ minId = 0 } = {}) {
-    for await (const message of this.client.iterMessages(this.chat, { minId })) if (message.message?.startsWith(TAG)) yield message;
+    yield* readHistory(this.client, this.chat, minId);
   }
 
   /** De esos ids, los mensajes que siguen existiendo en el chat (pregunta directa por id, sin búsquedas). */
@@ -109,8 +114,10 @@ export class TelegramService {
     for await (const message of this.client.iterMessages(this.chat, { search: tag, minId })) yield message;
   }
 
-  sendText(text) {
-    return this.guard('text', () => this.client.sendMessage(this.chat, { message: text }));
+  async sendText(text) {
+    const message = await this.guard('text', () => this.client.sendMessage(this.chat, { message: text }));
+    this.touched?.add(message.id);
+    return message;
   }
 
   async sendFile({ path, name, size, caption, onProgress }) {
@@ -123,15 +130,24 @@ export class TelegramService {
     }));
   }
 
+  /** Vuelve a enviar el documento de un mensaje con otro pie (Telegram reutiliza el archivo: no se suben los bytes). */
+  async resend(id, caption) {
+    const old = await this.getMessage(id, { fresh: true });
+    const message = await this.guard('file', () => this.client.sendFile(this.chat, { file: old.media, caption, forceDocument: true }));
+    this.touched?.add(message.id);
+    return message;
+  }
+
   async editText(id, text) {
     try {
-      await this.client.editMessage(this.chat, { message: id, text });
+      await this.guard('edit', () => this.client.editMessage(this.chat, { message: id, text }));
     } catch (err) {
       if (!/MESSAGE_EDIT_TIME_EXPIRED/.test(String(err?.errorMessage || err?.message || ''))) throw err;
       const expired = new HttpError(409, 'Telegram no permite modificar este elemento: lleva más de 48 horas en el chat de almacenamiento');
       expired.editExpired = true; expired.code = 'EDIT_EXPIRED';
       throw expired;
     }
+    this.touched?.add(id);
     this.messageCache.delete(id);
   }
 
@@ -153,7 +169,9 @@ export class TelegramService {
   async remove(all) {
     const ids = all.filter((id) => id > 0);
     for (let i = 0; i < ids.length; i += 100) {
-      await this.client.deleteMessages(this.chat, ids.slice(i, i + 100), { revoke: true });
+      const some = ids.slice(i, i + 100);
+      await this.guard('delete', () => this.client.deleteMessages(this.chat, some, { revoke: true }));
+      some.forEach((id) => this.touched?.add(id));
     }
     ids.forEach((id) => this.messageCache.delete(id));
   }

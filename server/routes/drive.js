@@ -3,10 +3,12 @@ import { wrap } from '../utils/async-handler.js';
 import { receiveUpload } from '../services/uploads.js';
 import { streamEntry } from '../services/streamer.js';
 import { badRequest } from '../utils/errors.js';
+import { createZipTickets } from '../services/zip-tickets.js';
 
 export function driveRoutes({ catalog, tg }) {
   const router = Router();
   const { folderOps, fileOps } = catalog;
+  const tickets = createZipTickets();
 
   // --- navegación ---
   router.get('/list', (req, res) => {
@@ -23,7 +25,7 @@ export function driveRoutes({ catalog, tg }) {
     res.status(202).json(catalog.stats());
   });
 
-  router.post('/files/lookup', (req, res) => res.json({ files: catalog.lookup(Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 5000) : []) }));
+  router.post('/files/lookup', (req, res) => res.json({ files: catalog.lookup(Array.isArray(req.body?.ids) ? req.body.ids : []) }));
 
   // --- acciones múltiples y descargas en ZIP ---
   router.post('/bulk', wrap(async (req, res) => {
@@ -31,8 +33,16 @@ export function driveRoutes({ catalog, tg }) {
     if (!['trash', 'move', 'delete'].includes(action)) throw badRequest('Acción no válida');
     res.json(await catalog.bulk.run({ action, files: Array.isArray(files) ? files : [], folders: Array.isArray(folders) ? folders : [], parent }));
   }));
+  /** POST /api/zip { ids } → { ticket }: para selecciones grandes, que no caben en la dirección. */
+  router.post('/zip', (req, res) => {
+    const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(Number).filter(Number.isInteger);
+    if (!ids.length) throw badRequest('No hay archivos seleccionados');
+    res.json({ ticket: tickets.create(ids) });
+  });
   router.get('/zip', wrap(async (req, res) => {
-    const source = req.query.ids
+    const saved = req.query.ticket ? tickets.ids(req.query.ticket) : null;
+    if (req.query.ticket && !saved) throw badRequest('La descarga ha caducado: vuelve a pedirla');
+    const source = saved ? catalog.archive.forIds(saved) : req.query.ids
       ? catalog.archive.forIds(String(req.query.ids).split(','))
       : catalog.archive.forFolder(req.query.path ?? '/');
     catalog.archive.stream(res, source);

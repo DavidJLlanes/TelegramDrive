@@ -8,6 +8,7 @@ import { loadTrash } from '../core/trash.js';
 import { refreshStats } from '../core/drive.js';
 import { confirmDialog } from './modal.js';
 import { toast, toastError } from './toast.js';
+import { failedBlock } from './empty.js';
 
 const DAY = 86_400_000;
 const daysLeft = (ts, days) => Math.max(0, Math.ceil((ts + days * DAY - Date.now()) / DAY));
@@ -37,6 +38,7 @@ export function renderTrash(container) {
   const { trash } = appState.get();
   clear(container);
   if (trash.loading) { container.append(h('div', { class: 'trash-list' }, Array.from({ length: 4 }, () => h('div', { class: 'skeleton row' })))); return; }
+  if (trash.failed) { container.append(failedBlock(trash.failed, loadTrash)); return; }
   if (!trash.files.length && !trash.folders.length) {
     container.append(h('div', { class: 'empty' }, icon('trash'), h('strong', {}, 'La papelera está vacía'), h('span', {}, `Lo que elimines aparecerá aquí durante ${trash.days} días.`)));
     return;

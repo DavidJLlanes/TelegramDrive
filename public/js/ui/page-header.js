@@ -28,7 +28,8 @@ function subtitle(s) {
   if (s.loading && s.results === null) return '';
   if (s.results !== null) {
     const n = s.results.length + (s.found ? s.found.folders.length + s.found.artists.length + s.found.albums.length : 0);
-    return `${plural(n, 'resultado', 'resultados')} para “${s.query.trim()}”`;
+    const more = s.results.length >= 200; // tope del servidor: se dice, para que no parezca que no hay más
+    return `${more ? 'Más de ' : ''}${plural(n, 'resultado', 'resultados')} para “${s.query.trim()}”`;
   }
   const parts = [];
   if (s.folders.length) parts.push(plural(s.folders.length, 'carpeta', 'carpetas'));
@@ -53,7 +54,7 @@ function folderHead(s) {
 function trashHead(s) {
   const n = s.trash.files.length + s.trash.folders.length;
   return {
-    crumbs: null, title: 'Papelera', sub: s.trash.loading ? '' : `Se borra definitivamente a los ${s.trash.days} días · ${plural(n, 'elemento', 'elementos')}`,
+    crumbs: null, title: 'Papelera', sub: s.trash.loading || s.trash.failed ? '' : `Se borra definitivamente a los ${s.trash.days} días · ${plural(n, 'elemento', 'elementos')}`,
     tools: n ? [h('button', { class: 'btn btn-danger', type: 'button', onclick: emptyTrash }, icon('trash'), 'Vaciar papelera')] : null,
   };
 }

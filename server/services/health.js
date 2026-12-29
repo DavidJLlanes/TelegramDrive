@@ -2,6 +2,7 @@ import { config } from '../config/index.js';
 import { notify } from '../core/notify.js';
 
 const INTERVAL = 60_000;
+const CHAT_EVERY = 10; // el estado del grupo se mira cada 10 comprobaciones
 
 /** Vigila la conexión con Telegram; avisa (log + webhook opcional) al caerse y al recuperarse. */
 export class Health {
@@ -9,9 +10,12 @@ export class Health {
     Object.assign(this, { tg, webhook });
     this.state = { ok: true, since: Date.now(), reason: '' };
     this.timer = null;
+    this.checks = 0;
+    this.chatReason = '';
   }
 
   start() {
+    this.check();
     this.timer = setInterval(() => this.check(), INTERVAL);
     this.timer.unref();
   }
@@ -21,6 +25,11 @@ export class Health {
     let reason = '';
     try {
       await this.tg.ping();
+      if (this.checks % CHAT_EVERY === 0) {
+        try { this.chatReason = (await this.tg.chatProblem?.()) ?? ''; } catch { /* se mirará en la siguiente */ }
+      }
+      this.checks += 1;
+      if (this.chatReason) { ok = false; reason = this.chatReason; }
     } catch (err) {
       ok = false;
       reason = /AUTH_KEY|SESSION_REVOKED|SESSION_EXPIRED|USER_DEACTIVATED/.test(err?.errorMessage || err?.message || '')

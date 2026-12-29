@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { wrap } from '../utils/async-handler.js';
-import { gzipJson } from '../middleware/gzip-json.js';
 import { cleanOverrides, TAG_KEYS } from '../utils/tag-merge.js';
 import { badRequest } from '../utils/errors.js';
 
@@ -14,7 +13,6 @@ export function libraryRoutes({ catalog }) {
   router.get('/queue', (req, res) => {
     res.json({ files: library.queue(req.query.path ?? '/', { recursive: req.query.recursive === '1' }) });
   });
-  router.use('/library', gzipJson); // listas largas y muy repetitivas: con datos móviles se nota
   router.get('/library/artists', (_req, res) => res.json({ artists: library.artists() }));
   router.get('/library/genres', (_req, res) => res.json({ genres: library.genres() }));
   router.get('/library/albums', (req, res) => {
@@ -39,7 +37,7 @@ export function libraryRoutes({ catalog }) {
     if (!byIds && !Object.values(where).some(Boolean)) throw badRequest('Indica artista, álbum o género a modificar, o una lista de canciones');
     if (!Object.keys(changes).length) throw badRequest('No hay ningún cambio válido que aplicar');
     const started = byIds
-      ? catalog.retag.startRows(catalog.repo.byIds(ids.map(Number).filter(Number.isInteger).slice(0, 5000)).filter((r) => r.kind === 'audio'), changes)
+      ? catalog.retag.startRows(catalog.repo.byIds(ids.map(Number).filter(Number.isInteger)).filter((r) => r.kind === 'audio'), changes)
       : catalog.retag.start(where, changes);
     res.status(started ? 202 : 409).json(catalog.retag.state());
   });

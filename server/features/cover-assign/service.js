@@ -12,7 +12,7 @@ export function createService({ catalog }) {
       const small = await shrinkCover(image);
       if (!small) throw new HttpError(422, 'No se pudo leer la imagen (usa JPG, PNG o WebP)');
       let updated = 0; let skipped = 0;
-      for (const id of [...new Set(ids.map(Number).filter(Number.isInteger))].slice(0, 5000)) {
+      for (const id of [...new Set(ids.map(Number).filter(Number.isInteger))]) {
         let entry;
         try { entry = catalog.getFile(id); } catch { skipped += 1; continue; }
         if (entry.kind !== 'audio' || (entry.thumb && !replace)) { skipped += 1; continue; }
@@ -28,7 +28,7 @@ export function createService({ catalog }) {
     async remove({ ids }) {
       if (!Array.isArray(ids) || !ids.length) throw new HttpError(400, 'No hay nada seleccionado');
       let removed = 0;
-      for (const id of [...new Set(ids.map(Number).filter(Number.isInteger))].slice(0, 5000)) {
+      for (const id of [...new Set(ids.map(Number).filter(Number.isInteger))]) {
         let entry;
         try { entry = catalog.getFile(id); } catch { continue; }
         if (entry.kind !== 'audio') continue;

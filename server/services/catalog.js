@@ -41,7 +41,7 @@ export class Catalog {
     const shared = { tg, tree: this.tree, files: this.repo, lock: new Mutex() };
     this.folderOps = new FolderOps(shared);
     this.fileOps = new FileOps({ ...shared, toDto: (row) => this.toDto(row) });
-    this.trash = new TrashOps({ ...shared, fileOps: this.fileOps, folderOps: this.folderOps, toDto: (row, paths) => this.toDto(row, paths) });
+    this.trash = new TrashOps({ ...shared, db, playlists: this.playlistsRepo, fileOps: this.fileOps, folderOps: this.folderOps, toDto: (row, paths) => this.toDto(row, paths) });
     this.bulk = new Bulk({ fileOps: this.fileOps, folderOps: this.folderOps, trash: this.trash });
     this.playlists = new Playlists({ ...shared, repo: this.playlistsRepo, toDto: (row, paths) => this.toDto(row, paths) });
     this.retag = new Retag({ ...shared, library: this.library });
@@ -110,7 +110,7 @@ export class Catalog {
 
   /** Archivos por id, en el orden pedido (los que ya no existen o están en la papelera se omiten). */
   lookup(ids) {
-    const wanted = [...new Set(ids.map(Number).filter(Number.isInteger))].slice(0, 5000);
+    const wanted = [...new Set(ids.map(Number).filter(Number.isInteger))];
     const byId = new Map(this.repo.byIds(wanted).map((r) => [r.id, r]));
     const paths = new Map();
     return wanted.map((id) => byId.get(id)).filter(Boolean).map((r) => this.toDto(r, paths));

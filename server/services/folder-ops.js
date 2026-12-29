@@ -79,7 +79,7 @@ export class FolderOps {
     if ('color' in raw) style.color = raw.color;
     if ('icon' in raw) style.icon = raw.icon;
     let updated = 0; const failed = [];
-    for (const path of [...new Set(paths.map(String))].slice(0, 2000)) {
+    for (const path of [...new Set(paths.map(String))]) {
       try { await this.setStyle(path, style); updated += 1; } catch (err) {
         if (err.status === 400 && /no válido/.test(err.message)) throw err; // valor erróneo: falla todo, no carpeta a carpeta
         failed.push({ path, error: err.message });

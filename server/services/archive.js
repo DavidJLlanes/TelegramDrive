@@ -37,16 +37,22 @@ export class Archive {
     if (res.req?.method === 'HEAD') { res.end(); return; } // solo cabeceras: no se lee ningún archivo
     const used = new Set();
     const zip = new yazl.ZipFile();
+    const fail = (err) => { if (!res.destroyed) console.warn(`[zip] ${name}: ${err.message}`); res.destroy(); };
     for (const entry of entries) {
       let path = entry.path;
       for (let n = 1; used.has(path.toLowerCase()); n += 1) path = entry.path.replace(/(\.[^./]*)?$/, ` (${n})$1`);
       used.add(path.toLowerCase());
       zip.addReadStreamLazy(path, { compress: false, size: entry.size, mtime: new Date(entry.date) }, (cb) => {
         if (!entry.size) { cb(null, Readable.from([])); return; }
-        this.tg.getMessage(entry.id).then((m) => cb(null, Readable.from(this.tg.readRange(m, 0, entry.size - 1)))).catch(cb);
+        this.tg.getMessage(entry.id).then((m) => {
+          const file = Readable.from(this.tg.readRange(m, 0, entry.size - 1));
+          file.on('error', fail); // yazl no escucha este error: sin manejador, un corte de Telegram tiraba el servicio entero
+          cb(null, file);
+        }).catch(fail);
       });
     }
     zip.end();
+    zip.on('error', fail);
     zip.outputStream.on('error', () => res.destroy());
     res.on('close', () => zip.outputStream.destroy());
     zip.outputStream.pipe(res);

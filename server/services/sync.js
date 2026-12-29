@@ -22,7 +22,7 @@ export class Syncer {
   start({ full = false, confirmPrune = false } = {}) {
     this.promise ??= this.#run(full, confirmPrune)
       .catch((err) => { this.state.error = err.message; console.error('[sync] error:', err.message); })
-      .finally(() => { this.state.running = false; this.promise = null; });
+      .finally(() => { this.state.running = false; this.promise = null; this.tg.touched = null; });
     return this.promise;
   }
 
@@ -34,6 +34,9 @@ export class Syncer {
     const full = forceFull || chatChanged || !last;
     this.state = { running: true, scanned: 0, full, error: null, pruneBlocked: null };
 
+    // Leer un chat grande lleva minutos: lo que la app cambie mientras tanto es más nuevo que lo leído y no se pisa.
+    this.tg.touched = new Set();
+    this.newest = new Set(); // carpetas y listas ya aplicadas: se lee de lo nuevo a lo antiguo, así que la primera versión manda
     const seen = new Set();
     let maxId = last;
     let batch = [];
@@ -84,6 +87,12 @@ export class Syncer {
   }
 
   #apply(r) {
+    if (this.tg.touched?.has(r.msgId)) return;
+    if (r.type !== 'file') { // puede quedar un mensaje antiguo de la misma carpeta (si no se pudo borrar al republicarla)
+      const key = `${r.type}:${r.id}`;
+      if (this.newest.has(key)) return;
+      this.newest.add(key);
+    }
     if (r.type === 'folder') { this.tree.upsertFromSync(r); return; }
     if (r.type === 'playlist') { this.playlists.upsert(r); return; }
     try {

@@ -2,7 +2,6 @@
 import { appState } from './store.js';
 import { getView } from './views.js';
 import { nextToken, isCurrent } from './drive.js';
-import { toastError } from '../ui/toast.js';
 
 export async function loadPage(id, parts = []) {
   const view = getView(id);
@@ -14,7 +13,6 @@ export async function loadPage(id, parts = []) {
     if (isCurrent(mine)) appState.set({ page: { id, parts, loading: false, data, error: null } });
   } catch (err) {
     if (!isCurrent(mine)) return;
-    appState.set({ page: { id, parts, loading: false, data: null, error: err.message } });
-    toastError(err);
+    appState.set({ page: { id, parts, loading: false, data: null, error: err.status ? err.message : 'No hay conexión con el servidor.' } });
   }
 }

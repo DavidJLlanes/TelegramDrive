@@ -63,7 +63,8 @@ export class FakeTelegram {
 
   async existing(ids) { return ids.map((id) => this.messages.get(id)).filter(Boolean); }
 
-  async sendText(text) { return this.#store({ message: text }); }
+  async sendText(text) { const m = this.#store({ message: text }); this.touched?.add(m.id); return m; }
+  async resend(id, caption) { const { id: _id, ...old } = this.messages.get(id); return this.#store({ ...old, message: caption }); }
 
   async sendFile({ path, name, size, caption }) {
     const bytes = fs.readFileSync(path);
@@ -73,7 +74,7 @@ export class FakeTelegram {
   async editText(id, text) {
     if (this.expired.has(id)) throw Object.assign(new HttpError(409, 'lleva más de 48 horas'), { editExpired: true });
     this.edits += 1;
-    this.messages.get(id).message = text;
+    this.messages.get(id).message = text; this.touched?.add(id);
   }
 
   async rewriteText(id, text) {
@@ -85,7 +86,7 @@ export class FakeTelegram {
       return sent.id;
     }
   }
-  async remove(ids) { this.removeCalls += 1; ids.forEach((id) => this.messages.delete(id)); }
+  async remove(ids) { this.removeCalls += 1; ids.forEach((id) => { this.messages.delete(id); this.touched?.add(id); }); }
   async getMessage(id, _opts) { return this.messages.get(id); }
   async *readRange(message, start, end) { yield message.media.document.bytes.subarray(start, end + 1); }
   async downloadThumb() { return null; }

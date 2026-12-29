@@ -10,7 +10,7 @@ export default {
   name: 'folder-images',
   create({ catalog }) {
     const router = Router();
-    const idsOf = (paths) => [...new Set((Array.isArray(paths) ? paths : []).slice(0, 2000).map((p) => catalog.tree.resolve(normalizePath(String(p)))))]
+    const idsOf = (paths) => [...new Set((Array.isArray(paths) ? paths : []).map((p) => catalog.tree.resolve(normalizePath(String(p)))))]
       .filter((id) => id !== null && id !== ROOT);
 
     /** GET /api/folder-image/:id?v=… → la imagen (la URL lleva la versión, así que se cachea para siempre) */

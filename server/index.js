@@ -6,6 +6,7 @@ import { TelegramService } from './telegram/service.js';
 import { Catalog } from './services/catalog.js';
 import { createApp } from './app.js';
 import { bootFeatures } from './features/index.js';
+import { scheduleIndexCopies } from './services/index-copy.js';
 
 process.on('unhandledRejection', (err) => console.error('[error] promesa sin capturar:', err));
 assertRuntimeConfig();
@@ -25,7 +26,8 @@ console.log('[telegram] conectado');
 catalog.health.start();
 features.start();
 catalog.startSync(); // incremental si ya hay índice; completa la primera vez
-const purge = () => catalog.trash.purge().then((r) => r.deleted && console.log(`[papelera] ${r.deleted} elementos eliminados definitivamente`)).catch((e) => console.warn('[papelera]', e.message));
+const stopCopies = scheduleIndexCopies(db);
+const purge = () => (catalog.syncer.state.running ? Promise.resolve({ deleted: 0 }) : catalog.trash.purge()).then((r) => r.deleted && console.log(`[papelera] ${r.deleted} elementos eliminados definitivamente`)).catch((e) => console.warn('[papelera]', e.message));
 setTimeout(purge, 60_000).unref();
 setInterval(purge, 6 * 3600_000).unref();
 
@@ -37,7 +39,7 @@ server.headersTimeout = 65_000;
 
 async function shutdown() {
   server.close();
-  features.stop();
+  features.stop(); stopCopies();
   await tg.disconnect().catch(() => {});
   db.close();
   process.exit(0);

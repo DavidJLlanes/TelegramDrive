@@ -2,6 +2,7 @@ import express from 'express';
 import { config } from './config/index.js';
 import { securityHeaders } from './middleware/security.js';
 import { sameOriginOnly } from './middleware/csrf.js';
+import { gzipJson } from './middleware/gzip-json.js';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { authRoutes } from './routes/auth.js';
@@ -20,7 +21,7 @@ export function createApp({ tg, catalog, features = { routers: [], publicRouters
 
   app.use(securityHeaders);
   app.use(sameOriginOnly);
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '1mb' }));
 
   app.get('/sw.js', serviceWorkerHandler(config.publicDir));
   app.get(['/', '/index.html'], indexHandler(config.publicDir, config.basePath));
@@ -36,6 +37,7 @@ export function createApp({ tg, catalog, features = { routers: [], publicRouters
     res.status(ok ? 200 : 503).json({ ok, telegram: tg.connected }); // sin detalles: es público
   });
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }); // datos privados: nada de cachés intermedias (los archivos y miniaturas fijan la suya)
+  app.use('/api', gzipJson); // listas largas y muy repetitivas: con datos móviles se nota
   app.use('/api/auth', authRoutes({ tg }));
   app.use('/api', requireAuth, driveRoutes({ catalog, tg }), libraryRoutes({ catalog }), trashRoutes({ catalog }),
     playlistRoutes({ catalog }), sharingRoutes({ catalog }), ...features.routers);

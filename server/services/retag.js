@@ -12,7 +12,7 @@ export class Retag {
     this.pause = PAUSE_MS;
   }
 
-  state() { return { ...this.job }; }
+  state() { return { ...this.job, pending: this.job.total - this.job.done }; }
 
   /** Aplica `patch` (valor vacío = quitar la corrección) y edita el mensaje si algo cambió. */
   async #apply(row, patch) {
@@ -43,14 +43,20 @@ export class Retag {
   /** Aplica `set` a una lista concreta de canciones (selección o carpeta). */
   startRows(rows, set, filter = {}) {
     if (this.job.running) return false;
-    this.job = { running: true, done: 0, total: rows.length, error: null };
+    this.job = { running: true, done: 0, total: rows.length, failed: 0, error: null };
     const renamesBand = set.band !== undefined && filter.artist !== undefined;
     (async () => {
       for (const row of rows) {
         const patch = { ...set };
         // al renombrar un artista, las pistas cuyo artista es el mismo nombre lo siguen (no las de colaboraciones)
         if (renamesBand && set.artist === undefined && String(row.artist).toLowerCase() === String(filter.artist).toLowerCase()) patch.artist = set.band;
-        await this.lock.run(() => this.#apply(row, patch)).catch((err) => { this.job.error = err.message; });
+        for (let tries = 0; ; tries += 1) {
+          try { await this.lock.run(() => this.#apply(row, patch)); break; } catch (err) {
+            // Telegram pide esperar: se espera y se repite esta canción (antes se saltaban todas las siguientes)
+            if (err.errorMessage?.startsWith?.('FLOOD') && err.seconds > 0 && tries < 20) { await new Promise((r) => { setTimeout(r, (err.seconds + 1) * 1000); }); continue; }
+            this.job.error = err.message; this.job.failed += 1; break;
+          }
+        }
         this.job.done += 1;
         await new Promise((r) => setTimeout(r, this.pause));
       }
