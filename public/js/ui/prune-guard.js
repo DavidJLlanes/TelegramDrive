@@ -1,4 +1,4 @@
-// Aviso cuando la sincronización se negó a borrar del índice más de la mitad de los elementos (posible lectura incompleta de Telegram).
+// Aviso cuando la sincronización encontró muchas bajas de golpe y no quita nada sin confirmación (server/services/index-pruner.js).
 import { h, fill } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { watchSync } from '../core/drive.js';

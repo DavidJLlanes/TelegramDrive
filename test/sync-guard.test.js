@@ -1,5 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { makeHarness } from './helpers/harness.js';
 
 let h; let call;
@@ -48,4 +50,36 @@ test('carpetas que Telegram no devuelve pero siguen teniendo archivos: se conser
   await call('POST', '/api/refresh'); await h.waitSync();
   assert.deepEqual((await call('GET', '/api/list?path=/')).json.folders.map((f) => f.name), ['Música']);
   assert.equal((await call('GET', '/api/list?path=/M%C3%BAsica/CD1')).json.files.length, 1);
+});
+
+test('una lectura cortada (como el tope de 10.000 del buscador) no quita nada: cada baja se comprueba por su id', async () => {
+  await call('POST', '/api/refresh'); await h.waitSync();
+  const before = await files();
+  const real = h.tg.iterAll;
+  h.tg.iterAll = async function* (o) { let n = 0; for await (const m of real.call(h.tg, o)) { if (n >= 10) return; n += 1; yield m; } };
+  await call('POST', '/api/refresh', { confirmPrune: true }); await h.waitSync(); // ni siquiera confirmando
+  const s = await files();
+  assert.deepEqual([s.files, s.folders, s.sync.scanned, s.sync.pruneBlocked], [before.files, before.folders, 10, null]);
+  h.tg.iterAll = async function* () { /* no llega nada */ };
+  await call('POST', '/api/refresh', { confirmPrune: true }); await h.waitSync();
+  assert.equal((await files()).files, before.files);
+  h.tg.iterAll = real;
+});
+
+test('si falla la comprobación por id, no se quita nada', async () => {
+  const before = await files();
+  const real = h.tg.existing;
+  h.tg.messages.delete(mediaIds()[0]);
+  h.tg.existing = async () => { throw new Error('sin conexión'); };
+  await call('POST', '/api/refresh'); await h.waitSync();
+  assert.equal((await files()).files, before.files);
+  h.tg.existing = real;
+  await call('POST', '/api/refresh'); await h.waitSync();
+  assert.equal((await files()).files, before.files - 1);
+  assert.ok(fs.readdirSync(path.join(h.dataDir, 'index-backups')).length >= 1); // copia previa del índice
+});
+
+test('bajas que se aceptan sin preguntar: pocas, y nunca más de 100', async () => {
+  const { maxSilent } = await import('../server/services/index-pruner.js');
+  assert.deepEqual([10, 60, 1000, 18_665].map(maxSilent), [Infinity, 5, 50, 100]);
 });

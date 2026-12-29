@@ -61,6 +61,8 @@ export class FakeTelegram {
 
   async *iterAll({ minId = 0 } = {}) { yield* FakeTelegram.prototype.iterTagged.call(this, { minId }); }
 
+  async existing(ids) { return ids.map((id) => this.messages.get(id)).filter(Boolean); }
+
   async sendText(text) { return this.#store({ message: text }); }
 
   async sendFile({ path, name, size, caption }) {

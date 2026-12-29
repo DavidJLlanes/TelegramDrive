@@ -95,6 +95,15 @@ export class TelegramService {
     for await (const message of this.client.iterMessages(this.chat, { minId })) if (message.message?.startsWith(TAG)) yield message;
   }
 
+  /** De esos ids, los mensajes que siguen existiendo en el chat (pregunta directa por id, sin búsquedas). */
+  async existing(ids) {
+    const out = [];
+    for (let i = 0; i < ids.length; i += 100) {
+      out.push(...(await this.client.getMessages(this.chat, { ids: ids.slice(i, i + 100) })).filter((m) => m?.id && m.className !== 'MessageEmpty'));
+    }
+    return out;
+  }
+
   /** Mensajes etiquetados según el buscador de Telegram, del más nuevo al más antiguo. `minId` > 0 limita a los posteriores (sync incremental). */
   async *iterTagged({ minId = 0, tag = TAG } = {}) {
     for await (const message of this.client.iterMessages(this.chat, { search: tag, minId })) yield message;
