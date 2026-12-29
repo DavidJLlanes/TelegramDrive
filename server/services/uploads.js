@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import Busboy from 'busboy';
 import { config } from '../config/index.js';
 import { HttpError } from '../utils/errors.js';
+import { roomFor } from '../utils/disk.js';
 
 /**
  * Recibe un multipart (campo "path" + un "file") y lo vuelca a disco
@@ -13,6 +14,10 @@ import { HttpError } from '../utils/errors.js';
  */
 export function receiveUpload(req) {
   if (!req.is('multipart/form-data')) return Promise.reject(new HttpError(415, 'La subida debe enviarse como multipart/form-data'));
+  if (!roomFor(2 * (Number(req.headers['content-length']) || 0))) {
+    req.resume();
+    return Promise.reject(Object.assign(new HttpError(507, 'El servidor se ha quedado sin espacio en disco'), { expose: true }));
+  }
   return new Promise((resolve, reject) => {
     let parent = '/';
     let received = null;

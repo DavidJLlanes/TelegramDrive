@@ -45,8 +45,8 @@ export class Syncer {
       const records = batch;
       batch = [];
       this.db.tx(() => records.forEach((r) => this.#apply(r)));
-      this.tree.reload();
-      this.files.refreshHidden(this.tree.hiddenIds);
+      if (records.some((r) => r.type === 'folder')) this.tree.reload();
+      if (this.tree.hiddenIds.size || records.some((r) => r.trashed)) this.files.refreshHidden(this.tree.hiddenIds);
     };
 
     for await (const message of this.tg.iterAll({ minId: full ? 0 : last })) {

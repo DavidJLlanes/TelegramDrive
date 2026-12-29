@@ -19,7 +19,7 @@ export function batches(items) {
 /** Pregunta al servidor qué entradas ya existen en el destino, por tandas (el servidor limita el tamaño de cada petición).
  *  Si una tanda falla, sus archivos se tratan como nuevos (la comprobación es opcional). */
 export async function checkInBatches(base, entries, post) {
-  const items = entries.map(({ file, rel }) => ({ dir: dirOf(rel), name: file.name, size: file.size }));
+  const items = entries.map(({ file, rel, name }) => ({ dir: dirOf(rel || ''), name: name ?? file.name, size: file.size }));
   const out = { same: [], differs: [] };
   for (const { start, list } of batches(items)) {
     try {

@@ -37,7 +37,7 @@ export const api = {
   search: (q) => request('search', { query: { q } }),
   folders: () => request('folders'),
   stats: () => request('stats'),
-  queue: (path, recursive = true) => request('queue', { query: { path, recursive: recursive ? 1 : 0 } }),
+  queue: (path, recursive = true, opts = {}) => request('queue', { query: { path, recursive: recursive ? 1 : 0, ...opts } }),
   artists: () => request('library/artists'),
   genres: () => request('library/genres'),
   albums: (filter = {}) => request('library/albums', { query: filter }),
@@ -109,14 +109,14 @@ export const zipUrl = ({ path, ids, ticket }) => url('zip', ticket ? { ticket } 
 export const shareUrl = (token) => new URL(`share/${token}`, document.baseURI).href;
 
 /** Subida con progreso (XHR, porque fetch no expone progreso de subida). */
-export async function uploadFile(file, parent, onProgress) {
+export async function uploadFile(file, parent, onProgress, name = file.name) {
   try { await file.slice(0, 1).arrayBuffer(); } catch {
     throw new ApiError(0, 'El navegador no puede leer este archivo del disco (¿está en la nube sin descargar o abierto en otro programa?)');
   }
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append('path', parent);
-    form.append('file', file, file.name);
+    form.append('file', file, name);
     const xhr = new XMLHttpRequest();
     xhr.open('POST', url('files').href);
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);

@@ -4,6 +4,7 @@ import { config } from '../config/index.js';
 import { readTags } from './tags.js';
 import { shrinkCover } from './cover.js';
 import { hasNoCover } from './thumbnails.js';
+import { freeBytes, LOW } from '../utils/disk.js';
 
 const BATCH = 60;
 const CONCURRENCY = 3;
@@ -122,7 +123,7 @@ export class Tagger {
       const { tags, cover, duration } = await readTags(this.tg, message, row.name);
       const small = cover ? await shrinkCover(cover) : null;
       const keep = small && !(await hasNoCover(row.id)); // si el usuario quitó la carátula, no se vuelve a poner
-      if (keep) await fs.writeFile(path.join(config.thumbsDir, `${row.id}.jpg`), small).catch(() => {});
+      if (keep && freeBytes() > LOW) await fs.writeFile(path.join(config.thumbsDir, `${row.id}.jpg`), small).catch(() => {});
       this.files.setTags(row.id, tags, { cover: Boolean(keep), duration });
       return true;
     } catch (err) {

@@ -85,16 +85,15 @@ test('la profundidad y longitud de rutas se validan antes de crear o mover carpe
   const tree = h.catalog.tree;
   const parent = tree.resolve('/');
   assert.equal(validateFolderChange(tree, parent, 'Seguro'), '/Seguro');
-  assert.throws(() => validateFolderChange(tree, parent, 'x'.repeat(401)));
+  assert.throws(() => validateFolderChange(tree, parent, 'x'.repeat(1001)));
   const root = await call('POST', '/api/folders', { parent: '/', name: 'Auditoria' });
   assert.equal(root.res.status, 201);
-  const tooLong = await call('POST', '/api/folders', { parent: '/Auditoria', name: 'x'.repeat(120) });
-  assert.equal(tooLong.res.status, 201);
-  const rejected = await call('POST', '/api/folders', { parent: '/Auditoria/' + 'x'.repeat(120), name: 'y'.repeat(120) });
-  assert.equal(rejected.res.status, 201);
-  const third = await call('POST', '/api/folders', { parent: '/Auditoria/' + 'x'.repeat(120) + '/' + 'y'.repeat(120), name: 'z'.repeat(120) });
-  assert.equal(third.res.status, 201);
-  const overflow = await call('POST', '/api/folders', { parent: '/Auditoria/' + 'x'.repeat(120) + '/' + 'y'.repeat(120) + '/' + 'z'.repeat(120), name: 'w'.repeat(120) });
+  let deep = '/Auditoria'; let overflow;
+  for (let i = 0; i < 9; i += 1) { // 9 niveles de 120 caracteres pasan del tope de 1.000
+    overflow = await call('POST', '/api/folders', { parent: deep, name: 'x'.repeat(120) });
+    if (overflow.res.status !== 201) break;
+    deep += `/${'x'.repeat(120)}`;
+  }
   assert.equal(overflow.res.status, 400);
 });
 

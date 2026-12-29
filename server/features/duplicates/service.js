@@ -23,7 +23,7 @@ export function createService({ tree, files, settings }) {
         const dir = String(item.dir ?? '').split('/').filter(Boolean).join('/');
         let path;
         try { path = normalizePath(dir ? `${parent}/${dir}` : parent); } catch { return; } // ruta inválida: no hay nada que comparar
-        const sizes = sizesIn(path).get(String(item.name ?? '').toLowerCase());
+        const sizes = sizesIn(path).get(String(item.name ?? '').normalize('NFC').toLowerCase());
         if (!sizes) return;
         (sizes.includes(Number(item.size)) ? out.same : out.differs).push(i);
       });

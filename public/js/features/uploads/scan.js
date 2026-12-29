@@ -21,7 +21,7 @@ const readAll = (reader) => new Promise((resolve, reject) => {
   next();
 });
 
-async function walk(entry, prefix, out, waits) {
+async function walk(entry, prefix, out, waits, count) {
   const rel = prefix + entry.name;
   if (entry.isFile && isJunk(entry.name)) return;
   let children = [];
@@ -29,20 +29,21 @@ async function walk(entry, prefix, out, waits) {
     if (entry.isFile) out.entries.push({ file: await withRetry(() => new Promise((res, rej) => entry.file(res, rej)), waits), rel });
     else if (entry.isDirectory) children = await withRetry(() => readAll(entry.createReader()), waits);
   } catch (err) { out.failed.push({ rel, folder: Boolean(entry.isDirectory), reason: err?.name || 'Error' }); }
-  for (const child of children) await walk(child, `${rel}/`, out, waits);
+  if (entry.isFile) count.files += 1;
+  for (const child of children) await walk(child, `${rel}/`, out, waits, count);
 }
 
 /** → { entries: [{ file, rel }], failed: [{ rel, folder, reason }] }. */
-export async function walkEntries(roots, waits = RETRY_WAITS) {
+export async function walkEntries(roots, waits = RETRY_WAITS, count = { files: 0 }) {
   const out = { entries: [], failed: [] };
-  for (const entry of roots) await walk(entry, '', out, waits);
+  for (const entry of roots) await walk(entry, '', out, waits, count);
   return out;
 }
 
 /** Debe llamarse de forma síncrona dentro del evento drop (después la lista se vacía). */
-export async function scanDrop(dataTransfer) {
+export async function scanDrop(dataTransfer, count) {
   const roots = [...(dataTransfer.items || [])]
     .map((it) => (it.kind === 'file' ? it.webkitGetAsEntry?.() : null)).filter(Boolean);
   if (!roots.length) return { entries: [...dataTransfer.files].map((file) => ({ file, rel: '' })), failed: [] };
-  return walkEntries(roots);
+  return walkEntries(roots, RETRY_WAITS, count);
 }

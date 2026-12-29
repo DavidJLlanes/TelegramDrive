@@ -78,8 +78,10 @@ export class FilesRepo {
   /** Oculta los archivos de la papelera y los que están dentro de carpetas en la papelera. */
   refreshHidden(hiddenFolders) {
     this.db.stmt('UPDATE files SET hidden = 1 WHERE trashed > 0 AND hidden = 0').run();
-    this.db.stmt('UPDATE files SET hidden = 0 WHERE trashed = 0 AND hidden = 1').run();
-    inChunks([...hiddenFolders], (c) => this.db.stmt(`UPDATE files SET hidden = 1 WHERE folder IN (${marks(c.length)})`).run(...c));
+    // Solo lo que cambia: los ya ocultos salen de su índice parcial y los nuevos, del índice por carpeta (sin recorrer la tabla)
+    const back = this.db.stmt('SELECT msg_id AS id, folder FROM files WHERE hidden = 1 AND trashed = 0').all().filter((r) => !hiddenFolders.has(r.folder)).map((r) => r.id);
+    inChunks(back, (c) => this.db.stmt(`UPDATE files SET hidden = 0 WHERE msg_id IN (${marks(c.length)})`).run(...c));
+    inChunks([...hiddenFolders], (c) => this.db.stmt(`UPDATE files SET hidden = 1 WHERE hidden = 0 AND folder IN (${marks(c.length)})`).run(...c));
   }
 
   // --- etiquetas de música ---

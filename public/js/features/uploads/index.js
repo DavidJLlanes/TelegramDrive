@@ -10,31 +10,36 @@ import { createFolderEnsurer } from './folders.js';
 import { findDuplicates, resolveDuplicates } from './duplicates.js';
 import { createPanel } from './panel.js';
 import { scanDrop, isJunk } from './scan.js';
+import { fitName, fitRel } from './names.js';
+import { keepAlive } from './keep-alive.js';
 import { confirmUnreadable } from './unreadable.js';
 
 const folders = createFolderEnsurer((parent, name) => api.createFolder(parent, name), { listFolders: () => api.folders().then((r) => r.folders) });
 const panel = createPanel({
-  running: () => queue.running,
+  queue: () => queue,
   retryFailed: () => queue.retryFailed(),
   retry: (job) => queue.retry(job),
   skip: (job) => queue.skip(job),
   rename: async (job) => { // reintenta con otro nombre (p. ej. si el nombre no es válido o choca con otro)
-    const name = (await promptText({ title: 'Renombrar y reintentar', label: 'Nuevo nombre', value: job.file.name, confirmLabel: 'Subir' }))?.trim();
-    if (!name || name === job.file.name) return;
-    const file = new File([job.file], name, { type: job.file.type, lastModified: job.file.lastModified });
-    if (job.rel) job.rel = job.rel.replace(/[^/]+$/, name);
-    queue.retry(job, file);
+    const name = (await promptText({ title: 'Renombrar y reintentar', label: 'Nuevo nombre', value: job.name, confirmLabel: 'Subir' }))?.trim();
+    if (!name || name === job.name) return;
+    job.name = fitName(name);
+    if (job.rel) job.rel = job.rel.replace(/[^/]+$/, job.name);
+    queue.retry(job);
   },
 });
 const queue = new UploadQueue({
   concurrency: 3,
   run: async (job, onProgress) => {
     // Tras un corte puede que el servidor sí llegara a guardar el archivo: se comprueba antes de reintentar para no duplicarlo.
-    if (job.attempt > 0 && (await findDuplicates(job.base, [{ file: job.file, rel: job.rel }])).same.length) return { size: job.file.size };
-    return uploadFile(job.file, job.rel ? await folders.ensure(job.base, job.rel) : job.base, onProgress);
+    if (job.attempt > 0 && (await findDuplicates(job.base, [job])).same.length) return { size: job.file.size };
+    return uploadFile(job.file, job.rel ? await folders.ensure(job.base, job.rel) : job.base, onProgress, job.name);
   },
-  onChange: (jobs) => panel.update(jobs, queue.jobs),
+  // ¿El fallo es general? (sin internet, servidor reiniciándose, Telegram caído, sesión caducada): la cola espera en vez de quemar archivos
+  isDown: async () => { const s = await api.status(); return !s.authenticated || s.telegram === false; },
+  onChange: () => { keepAlive(queue.running); panel.update(); },
   onIdle: ({ done, failed, skipped }) => {
+    keepAlive(false);
     folders.clear();
     refreshStats();
     if (done) reload();
@@ -58,25 +63,28 @@ async function enqueueEntries(entries) {
 }
 
 async function enqueue(entries, base) {
-  const items = entries.filter((e) => e.file.size > 0);
+  const items = entries.filter((e) => e.file.size > 0).map((e) => ({ file: e.file, rel: fitRel(e.rel || ''), name: fitName(e.file.name) }));
   if (entries.length > items.length) toast(`${entries.length - items.length} archivo(s) vacío(s) omitido(s): Telegram no admite archivos de 0 bytes`);
   if (!items.length) return;
   const chosen = await resolveDuplicates(base, items);
   if (!chosen) return;
   if (!chosen.length) { toast('Todo lo que elegiste ya estaba en la carpeta'); return; }
   if (!queue.running) { queue.reset(); panel.clearFoot(); }
-  queue.add(chosen.map(({ file, rel }) => ({ file, rel, base })));
+  queue.add(chosen.map(({ file, rel, name }) => ({ file, rel, name, base })));
 }
+
+addEventListener('online', () => queue.resume());
 
 export const enqueueUploads = (files) => enqueueEntries([...files].filter((file) => !isJunk(file.name)).map((file) => ({ file, rel: file.webkitRelativePath || '' })));
 
 /** Sube lo soltado. La lectura arranca ya (dentro del evento drop); lo ilegible se avisa y no impide subir el resto. */
 async function uploadDropped(dataTransfer) {
   const { path: base, section } = appState.get(); // el destino es la carpeta abierta al soltar, aunque se navegue mientras se lee
-  const reading = scanDrop(dataTransfer);
   if (section !== 'files') { toast('Abre una carpeta para subir archivos'); return; }
-  const slow = setTimeout(() => toast('Leyendo las carpetas…'), 800);
-  const { entries, failed } = await reading.finally(() => clearTimeout(slow));
+  const count = { files: 0 };
+  const reading = scanDrop(dataTransfer, count);
+  const slow = setInterval(() => toast(`Leyendo las carpetas… ${count.files.toLocaleString('es-ES')} archivos`), 4500);
+  const { entries, failed } = await reading.finally(() => clearInterval(slow));
   if (failed.length && !(await confirmUnreadable(failed, entries.length))) return;
   await enqueue(entries, base);
 }

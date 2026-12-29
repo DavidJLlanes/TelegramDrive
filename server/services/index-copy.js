@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../config/index.js';
+import { roomFor } from '../utils/disk.js';
 
 const KEEP = { diaria: 3, limpieza: 3 };
 const DAY = 86_400_000;
@@ -12,6 +13,7 @@ const NAME = /^index-(diaria|limpieza)-(\d+)\.db$/;
 const list = (kind) => { try { return fs.readdirSync(folder()).filter((f) => NAME.exec(f)?.[1] === kind).sort(); } catch { return []; } };
 
 export function saveIndexCopy(db, kind) {
+  if (!roomFor(2 * fs.statSync(config.dbFile).size)) throw new Error('no hay espacio en disco para la copia del índice');
   fs.mkdirSync(folder(), { recursive: true, mode: 0o700 });
   const file = path.join(folder(), `index-${kind}-${Date.now()}.db`);
   try { db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); } catch (err) { fs.rmSync(file, { force: true }); throw err; }

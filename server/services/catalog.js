@@ -18,6 +18,7 @@ import { Mutex } from '../utils/mutex.js';
 import { compareNames, searchKey } from '../utils/text.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { normalizePath } from '../utils/paths.js';
+import { freeBytes, LOW } from '../utils/disk.js';
 
 const SORTERS = {
   name: (a, b) => compareNames(a.name, b.name),
@@ -119,6 +120,6 @@ export class Catalog {
   folderPaths() { return this.tree.allPaths(); }
 
   stats() {
-    return { ...this.repo.stats(), folders: this.tree.byId.size, sync: { ...this.syncer.state }, tagging: this.tagger.state(), retag: this.retag.state(), health: this.health.state };
+    return { ...this.repo.stats(), folders: this.tree.byId.size, sync: { ...this.syncer.state }, tagging: this.tagger.state(), retag: this.retag.state(), health: this.health.state, disk: freeBytes() < LOW ? { free: freeBytes() } : null };
   }
 }

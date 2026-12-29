@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UploadQueue, isRetryable } from '../public/js/features/uploads/queue.js';
 import { createFolderEnsurer } from '../public/js/features/uploads/folders.js';
+import { fitName, fitRel } from '../public/js/features/uploads/names.js';
+import { validateName } from '../server/utils/paths.js';
 import { retryDelay } from '../public/js/core/retry-delay.js';
 import { walkEntries } from '../public/js/features/uploads/scan.js';
 import { checkInBatches } from '../public/js/features/uploads/check.js';
@@ -124,7 +126,7 @@ test('espera de Telegram al enviar: se para toda la cola y sigue sola, sin fallo
   const done = idle(q); q.add(mk(3));
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(calls.length, 1);
-  assert.ok(q.running && q.jobs.every((j) => j.status === 'queued' && j.waitUntil > Date.now()));
+  assert.ok(q.running && q.jobs.every((j) => j.status === 'queued') && q.pausedUntil > Date.now() && q.pauseReason === 'telegram');
   const s = await done;
   assert.deepEqual([s.done, s.failed], [3, 0]);
   assert.ok(calls[1][1] - calls[0][1] >= 1000);
@@ -162,4 +164,39 @@ test('carpeta que no carga: se reintenta si es red o servidor, no si el servidor
   assert.deepEqual([0, 1, 9].map((n) => retryDelay(new TypeError('Failed to fetch'), n)), [2000, 5000, 30_000]);
   assert.equal(retryDelay(err(502), 0), 2000);
   assert.equal(retryDelay(err(404), 0), null);
+});
+
+test('sin conexión: la cola espera y no da por fallido ningún archivo', async () => {
+  let down = true; let calls = 0;
+  const q = new UploadQueue({ concurrency: 3, retries: 0, downWaits: [40], isDown: async () => down, run: async () => { calls += 1; if (down) throw err(0); return { size: 1 }; } });
+  const done = idle(q); q.add(mk(50));
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(q.counts.error, 0); assert.ok(calls < 20, `${calls} intentos durante el corte`); assert.equal(q.pauseReason, 'down');
+  down = false;
+  assert.deepEqual((({ done: d, failed }) => [d, failed])(await done), [50, 0]);
+});
+
+test('un archivo malo falla solo; con el servidor sin espacio se espera', async () => {
+  const q = new UploadQueue({ retries: 1, wait: async () => {}, isDown: async () => false, run: async (j) => { if (j.file.name === 'f1') throw err(500); return {}; } });
+  const done = idle(q); q.add(mk(4)); const s = await done;
+  assert.deepEqual([s.done, s.failed], [3, 1]);
+  const full = new UploadQueue({ run: async () => { throw err(507); } }); full.add(mk(2));
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual([full.pauseReason, full.counts.error, full.counts.queued], ['disk', 0, 2]); clearTimeout(full.timer);
+});
+
+test('150.000 archivos en la cola: rápido y sin desbordar', async () => {
+  const q = new UploadQueue({ run: async () => ({}) }); const done = idle(q); const t = performance.now();
+  q.add(mk(150_000)); assert.equal((await done).done, 150_000);
+  assert.ok(performance.now() - t < 5000);
+});
+
+test('nombres largos o raros: se ajustan a lo que admite el servidor, siempre igual y sin confundirse', () => {
+  const long = `${'Artista muy largo '.repeat(10)}`;
+  const a = fitName(`${long}A.mp3`); const b = fitName(`${long}B.mp3`);
+  assert.ok(a.length <= 120 && a.endsWith('.mp3') && a !== b && a === fitName(`${long}A.mp3`));
+  assert.equal(fitName('Cancio\u0301n.mp3'), 'Canci\u00f3n.mp3');
+  assert.equal(fitRel(''), '');
+  assert.equal(fitRel(`Disco/${'x'.repeat(200)}/01.mp3`).split('/').length, 3);
+  for (const n of [a, b, fitName('\u200b'), fitName('😀'.repeat(100)), fitName('normal.mp3')]) assert.equal(validateName(n), n);
 });

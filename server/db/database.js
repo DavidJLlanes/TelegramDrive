@@ -36,6 +36,7 @@ export function openDatabase(file) {
 
   // Recorrer el árbol de carpetas por `parent`: sin este índice, la biblioteca lee la tabla entera por cada carpeta (el otro es parcial)
   db.exec('CREATE INDEX IF NOT EXISTS folders_parent ON folders (parent)');
+  db.exec('CREATE INDEX IF NOT EXISTS files_hidden ON files (trashed, folder) WHERE hidden = 1');
 
   const cache = new Map();
   const stmt = (sql) => {

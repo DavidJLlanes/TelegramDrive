@@ -129,3 +129,42 @@ test('si el grupo se convierte en supergrupo, la app lo dice', async () => {
   delete h.tg.chatProblem; h.catalog.health.checks = 0; await h.catalog.health.check();
   assert.equal((await call('GET', '/api/stats')).json.health.ok, true);
 });
+
+test('carpeta con acentos de macOS («e» + tilde suelta): se encuentra y se detectan los repetidos', async () => {
+  const nfd = 'Cafe\u0301';
+  await call('POST', '/api/folders', { parent: '/', name: nfd });
+  const id = h.catalog.tree.resolve('/Caf\u00e9'); assert.ok(id);
+  assert.equal((await call('GET', `/api/list?path=${encodeURIComponent(`/${nfd}`)}`)).res.status, 200);
+  h.tg.addFile({ folder: id, name: 'Canci\u00f3n.mp3', bytes: Buffer.alloc(300, 1) }); await sync();
+  assert.deepEqual((await call('POST', '/api/files/check', { parent: '/', items: [{ dir: nfd, name: 'Cancio\u0301n.mp3', size: 300 }] })).json.same, [0]);
+});
+
+test('reproducir una biblioteca enorme: se acota, se dice el total y al azar se elige entre todas', async () => {
+  h.db.tx(() => { for (let i = 0; i < 300; i += 1) h.db.stmt("INSERT INTO files (msg_id, folder, name, key, size, mime, kind, date, tagged) VALUES (?, ?, ?, 'k', 1, 'audio/mpeg', 'audio', 1, 2)").run(2_000_000 + i, folder, `q${i}.mp3`); });
+  const a = (await call('GET', '/api/queue?path=/&recursive=1&limit=20&random=1')).json; const b = (await call('GET', '/api/queue?path=/&recursive=1&limit=20&random=1')).json;
+  assert.equal(a.files.length, 20); assert.ok(a.total >= 300);
+  assert.notDeepEqual(a.files.map((f) => f.id), b.files.map((f) => f.id));
+  assert.equal((await call('GET', '/api/queue?path=/&recursive=1')).json.files.length, a.total);
+  h.db.stmt('DELETE FROM files WHERE msg_id >= 2000000').run();
+});
+
+test('disco casi lleno: se rechaza la subida con su motivo y no se quita nada del índice sin copia', async () => {
+  const { setFreeBytes } = await import('../server/utils/disk.js');
+  const id = add('sin-sitio.mp3'); await sync();
+  setFreeBytes(100 * 1024 * 1024);
+  const form = new FormData(); form.append('path', '/M\u00fasica'); form.append('file', new Blob(['x']), 'n.mp3');
+  const r = await call('POST', '/api/files', form);
+  assert.equal(r.res.status, 507); assert.match(r.json.error, /espacio/);
+  assert.ok((await call('GET', '/api/stats')).json.disk.free > 0);
+  h.tg.messages.delete(id); await sync();
+  assert.ok(h.catalog.repo.get(id));
+  setFreeBytes(null); await sync();
+  assert.equal(h.catalog.repo.get(id), undefined);
+});
+
+test('ocultar y mostrar: la papelera de carpetas sigue siendo exacta', async () => {
+  const id = add('oculta.mp3'); await sync();
+  await call('DELETE', '/api/folders?path=/M%C3%BAsica'); assert.equal(h.catalog.repo.get(id).hidden, 1);
+  await sync(); assert.equal(h.catalog.repo.get(id).hidden, 1);
+  await call('POST', '/api/trash/restore', { folders: [folder] }); assert.equal(h.catalog.repo.get(id).hidden, 0);
+});

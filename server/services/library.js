@@ -51,7 +51,8 @@ export class Library {
     return rows.map((r) => ({ ...this.toDto(r, paths), disc: r.disc, track: r.track })).sort(trackOrder);
   }
 
-  queue(rawPath, { recursive = false } = {}) {
+  /** `limit`: tope de canciones (con `random`, al azar entre todas). Sin él, la lista entera. */
+  queue(rawPath, { recursive = false, limit = 0, random = false } = {}) {
     const id = this.tree.resolve(normalizePath(rawPath));
     if (id === null) throw notFound('La carpeta no existe');
     // la carpeta y, si se pide, sus subcarpetas en profundidad (cada una ordenada por separado, la carpeta primero)
@@ -59,11 +60,15 @@ export class Library {
     const walk = (folder) => { folders.push(folder); if (recursive) this.tree.childrenOf(folder).forEach((c) => walk(c.id)); };
     walk(id);
     const paths = new Map();
-    return folders.flatMap((folder) => folderOrder(this.files.audioIn([folder]))
-      .map((r) => ({ ...this.toDto(r, paths), disc: r.disc, track: r.track })));
+    const rows = random && limit ? shuffled(this.files.audioIn(folders)) : folders.flatMap((folder) => folderOrder(this.files.audioIn([folder])));
+    return { total: rows.length, files: (limit ? rows.slice(0, limit) : rows).map((r) => ({ ...this.toDto(r, paths), disc: r.disc, track: r.track })) };
   }
 
-  tracks(filter) { return this.#dtos(this.repo.tracks(filter)); }
+  tracks(filter, { limit = 0, random = false } = {}) {
+    const rows = this.repo.tracks(filter);
+    return { total: rows.length, files: this.#dtos(limit && rows.length > limit ? (random ? shuffled(rows) : rows).slice(0, limit) : rows) };
+  }
+
   /** Recuerda el resultado hasta la siguiente escritura en el índice. */
   #cached(key, make) {
     const now = this.db.changes();

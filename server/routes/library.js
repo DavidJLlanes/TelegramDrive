@@ -3,6 +3,7 @@ import { wrap } from '../utils/async-handler.js';
 import { cleanOverrides, TAG_KEYS } from '../utils/tag-merge.js';
 import { badRequest } from '../utils/errors.js';
 
+const cap = (q) => ({ limit: Math.max(0, Math.floor(Number(q.limit)) || 0), random: q.random === '1' });
 const text = (v) => (typeof v === 'string' ? v : undefined);
 
 /** Reproducción por carpeta y biblioteca por etiquetas. */
@@ -11,7 +12,7 @@ export function libraryRoutes({ catalog }) {
   const { library } = catalog;
 
   router.get('/queue', (req, res) => {
-    res.json({ files: library.queue(req.query.path ?? '/', { recursive: req.query.recursive === '1' }) });
+    res.json(library.queue(req.query.path ?? '/', { recursive: req.query.recursive === '1', ...cap(req.query) }));
   });
   router.get('/library/artists', (_req, res) => res.json({ artists: library.artists() }));
   router.get('/library/genres', (_req, res) => res.json({ genres: library.genres() }));
@@ -19,7 +20,7 @@ export function libraryRoutes({ catalog }) {
     res.json({ albums: library.albums({ band: text(req.query.artist), genre: text(req.query.genre) }) });
   });
   router.get('/library/tracks', (req, res) => {
-    res.json({ files: library.tracks({ band: text(req.query.artist), album: text(req.query.album), genre: text(req.query.genre) }) });
+    res.json(library.tracks({ band: text(req.query.artist), album: text(req.query.album), genre: text(req.query.genre) }, cap(req.query)));
   });
 
   // Corrección de etiquetas (se guarda en Telegram, en el pie del mensaje; el archivo no se modifica).

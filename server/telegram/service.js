@@ -13,6 +13,7 @@ const { TelegramClient, Api } = telegram;
 const { StringSession } = sessions;
 const CHUNK = 512 * 1024;
 const MESSAGE_TTL = 10 * 60 * 1000;
+const MAX_CACHED = 2000;
 const NO_THUMB_TTL = 15 * 1000; // Telegram genera las miniaturas tras subir el archivo: no se guarda mucho tiempo un mensaje que aún no las tiene
 
 /** Envoltorio fino sobre GramJS: todo el contacto con MTProto vive aquí. */
@@ -182,7 +183,8 @@ export class TelegramService {
     if (!fresh && hit && Date.now() - hit.at < (hit.message.media.document?.thumbs?.length ? MESSAGE_TTL : NO_THUMB_TTL)) return hit.message;
     const [message] = await this.client.getMessages(this.chat, { ids: [id] });
     if (!message?.media) throw new HttpError(404, 'El archivo ya no existe en Telegram');
-    this.messageCache.set(id, { message, at: Date.now() });
+    this.messageCache.delete(id); this.messageCache.set(id, { message, at: Date.now() });
+    if (this.messageCache.size > MAX_CACHED) this.messageCache.delete(this.messageCache.keys().next().value); // el más antiguo: no crece sin límite
     return message;
   }
 

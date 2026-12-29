@@ -58,10 +58,12 @@ export function renderShell(root, { onLogout }) {
       syncNote.textContent = `Leyendo las etiquetas de tu música… quedan ${s.stats.tagging.pending}. La biblioteca se completa sola.`;
     }
     const offline = s.offline || s.stats?.health?.ok === false;
-    banner.hidden = !offline;
+    const disk = !offline && s.stats?.disk;
+    banner.hidden = !offline && !disk;
     banner.textContent = s.offline ? 'Sin conexión: puedes escuchar la música guardada en este dispositivo.'
       : /grupo|sesión/.test(s.stats?.health?.reason ?? '') ? s.stats.health.reason
         : 'Telegram no responde ahora mismo. Se reintenta solo; mientras tanto no se podrán abrir archivos nuevos.';
+    if (disk) banner.textContent = `Al servidor le quedan ${formatBytes(disk.free)} libres: no se guardarán más carátulas y las subidas pueden pararse. Tus archivos están a salvo en Telegram.`;
     if (!sync?.running && !sync?.error && !sync?.pruneBlocked && s.stats?.retag?.running) {
       syncNote.hidden = false;
       syncNote.textContent = `Actualizando etiquetas… quedan ${s.stats.retag.pending ?? 0}.`;

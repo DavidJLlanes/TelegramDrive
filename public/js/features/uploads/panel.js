@@ -3,105 +3,114 @@ import { leave } from '../../core/motion.js';
 import { icon } from '../../core/icons.js';
 import { formatBytes } from '../../core/format.js';
 
+const MAX_FAILED = 30; const NEXT = 4; const EVERY = 200;
 const clock = (ms) => new Date(ms).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const num = (n) => n.toLocaleString('es-ES');
+
+export function pauseText(queue) {
+  if (!(queue.pausedUntil > Date.now())) return '';
+  const at = clock(queue.pausedUntil);
+  if (queue.pauseReason === 'telegram') return `Telegram pide esperar: sigue sola a las ${at}`;
+  if (queue.pauseReason === 'disk') return `El servidor se ha quedado sin espacio: se vuelve a probar a las ${at}`;
+  return `Sin conexión con el servidor: se vuelve a probar a las ${at}`;
+}
 
 /**
- * Panel flotante de subidas. `controller`: { running(), retryFailed(), retry(job), rename(job), skip(job?) }.
- * Cabecera y pie fijos (solo se desplaza la lista); los fallidos suben arriba con sus acciones. Se puede cerrar siempre:
- * si aún hay subidas, siguen en segundo plano y el panel vuelve a abrirse si alguna falla.
+ * Panel flotante de subidas. `controller`: { queue(), retryFailed(), retry(job), rename(job), skip(job?) }.
+ * Con miles de archivos solo pinta lo útil: fallidos, los que están subiendo y los siguientes. Se puede cerrar siempre: las
+ * subidas siguen y el panel vuelve si alguna falla.
  */
 export function createPanel(controller) {
-  let root = null; let list = null; let foot = null; let count = null; let timer = null;
-  let dismissed = false; // cerrado por el usuario con subidas en marcha
-  const rows = new WeakMap();
+  let root = null; let list = null; let foot = null; let count = null; let note = null; let total = null;
+  let closeTimer = null; let paintTimer = null;
+  let dismissed = false; let seenFailed = 0;
+  const rows = new Map(); // trabajo → fila
 
   const ensure = () => {
     if (root) return;
     list = h('div', { class: 'upload-list' });
     foot = h('div', { class: 'upload-foot' });
     count = h('span', { class: 'upload-count' });
-    root = h('aside', { class: 'upload-panel', 'aria-label': 'Subidas', 'aria-live': 'polite' },
+    note = h('p', { class: 'upload-note', role: 'status', hidden: true });
+    total = h('i');
+    root = h('aside', { class: 'upload-panel', 'aria-label': 'Subidas' },
       h('div', { class: 'upload-head' }, h('span', {}, 'Subidas'), count,
         h('button', { class: 'btn btn-icon btn-ghost', type: 'button', 'aria-label': 'Cerrar', title: 'Cerrar (las subidas siguen)', onclick: () => close(true) }, icon('close'))),
-      list, foot);
+      h('div', { class: 'progress upload-total' }, total), note, list, foot);
     document.body.append(root);
   };
-  const cancelClose = () => { clearTimeout(timer); timer = null; };
   function close(byUser = false) {
-    cancelClose();
-    if (byUser && controller.running()) dismissed = true;
+    clearTimeout(closeTimer);
+    if (byUser && controller.queue().running) { dismissed = true; seenFailed = controller.queue().counts.error; }
     if (root) leave(root);
-    root = null; list = null; foot = null; count = null;
+    root = null; rows.clear();
   }
 
   const label = (job) => {
-    if (job.status === 'done') return `Listo · ${formatBytes(job.result?.size ?? job.file.size)}`;
     if (job.status === 'error') return job.error?.message ?? 'Error';
-    if (job.status === 'skipped') return 'Ignorado';
     if (job.retrying) return `Reintentando (${job.attempt})…`;
     if (job.status === 'running') return job.progress >= 1 ? 'Enviando a Telegram…' : `Subiendo… ${Math.round(job.progress * 100)} %`;
-    if (job.waitUntil > Date.now()) return `Telegram pide esperar: sigue sola a las ${clock(job.waitUntil)}`;
     return 'En cola';
   };
-
   const act = (name, title, run) => h('button', { class: 'upload-act', type: 'button', title, 'aria-label': title, onclick: run }, icon(name), h('span', {}, title));
 
-  function paint(job) {
-    let row = rows.get(job);
-    if (!row || !list.contains(row.el)) {
-      row = { bar: h('i'), state: h('span', { class: 'state' }), name: h('div', { class: 'name' }), acts: h('div', { class: 'upload-acts' }) };
-      row.el = h('div', { class: 'upload-row' }, row.name, h('div', { class: 'progress' }, row.bar), row.state, row.acts);
-      rows.set(job, row);
-      list.append(row.el);
+  function row(job) {
+    let r = rows.get(job);
+    if (!r) {
+      r = { bar: h('i'), state: h('span', { class: 'state' }), name: h('div', { class: 'name' }), acts: h('div', { class: 'upload-acts' }) };
+      r.el = h('div', { class: 'upload-row' }, r.name, h('div', { class: 'progress' }, r.bar), r.state, r.acts);
+      rows.set(job, r);
     }
-    const name = job.rel || job.file.name;
-    row.name.textContent = name; row.name.title = name;
-    row.bar.style.width = `${Math.round(job.progress * 100)}%`;
-    row.state.textContent = label(job);
-    row.state.title = row.state.textContent;
+    r.name.textContent = r.name.title = job.rel || job.name || job.file.name;
+    r.bar.style.width = `${Math.round(job.progress * 100)}%`;
+    r.state.textContent = r.state.title = label(job);
     const failed = job.status === 'error';
-    if (failed && !row.el.classList.contains('error')) list.prepend(row.el); // los fallidos, arriba y a la vista
-    row.el.classList.toggle('done', job.status === 'done');
-    row.el.classList.toggle('error', failed);
-    row.el.classList.toggle('skipped', job.status === 'skipped');
-    fill(row.acts, ...(failed ? [
-      act('refresh', 'Reintentar', () => controller.retry(job)),
-      act('edit', 'Renombrar', () => controller.rename(job)),
-      act('close', 'Ignorar', () => controller.skip(job)),
-    ] : []));
+    if (r.failed !== failed) {
+      r.failed = failed;
+      r.el.classList.toggle('error', failed);
+      fill(r.acts, ...(failed ? [act('refresh', 'Reintentar', () => controller.retry(job)), act('edit', 'Renombrar', () => controller.rename(job)), act('close', 'Ignorar', () => controller.skip(job))] : []));
+    }
+    return r.el;
   }
 
-  const paintCount = (jobs) => {
-    if (!count) return;
-    const all = jobs ?? [];
-    const done = all.filter((j) => j.status === 'done').length;
-    count.textContent = all.length ? `${done}/${all.length}` : '';
-  };
+  function paint() {
+    paintTimer = null;
+    const q = controller.queue();
+    if (!root && dismissed && q.counts.error <= seenFailed) return;
+    dismissed = false; ensure();
+    const { done, skipped, error, queued } = q.counts;
+    count.textContent = `${num(done + skipped)}/${num(q.jobs.length)}${q.bytesDone ? ` · ${formatBytes(q.bytesDone)}` : ''}`;
+    total.style.width = `${q.jobs.length ? ((done + skipped) / q.jobs.length) * 100 : 0}%`;
+    const held = q.held.length ? `${num(q.held.length)} esperan a que Telegram deje crear carpetas (hacia las ${clock(q.heldUntil)})` : '';
+    note.textContent = pauseText(q) || held; note.hidden = !note.textContent;
+    const failed = []; for (const j of q.failedJobs) { if (failed.length >= MAX_FAILED) break; failed.push(j); }
+    const shown = [...failed, ...q.runningJobs, ...q.upcoming(NEXT)];
+    const more = [error > failed.length && `${num(error - failed.length)} fallidos más`, queued > NEXT && `${num(queued - Math.min(queued, NEXT))} en cola`].filter(Boolean);
+    const nodes = shown.map(row);
+    for (const job of rows.keys()) if (!shown.includes(job)) rows.delete(job);
+    if (nodes.length !== list.childElementCount - (list.querySelector('.upload-more') ? 1 : 0) || nodes.some((n, i) => list.children[i] !== n)) fill(list, ...nodes);
+    list.querySelector('.upload-more')?.remove();
+    if (more.length) list.append(h('p', { class: 'upload-more' }, `… y ${more.join(' · ')}`));
+  }
 
   return {
-    /** `jobs` cambiados; `all` = todos (para el contador). Si el usuario lo cerró, solo se reabre si algo falla. */
-    update(jobs, all) {
-      cancelClose();
-      if (!root && dismissed && !jobs.some((j) => j.status === 'error')) return;
-      const fresh = !root;
-      dismissed = false; ensure();
-      (fresh && all ? all : jobs).forEach(paint);
-      paintCount(all);
-    },
+    /** Algo cambió: se repinta como mucho 5 veces por segundo. */
+    update() { clearTimeout(closeTimer); paintTimer ??= setTimeout(paint, EVERY); },
     /** Resumen cuando la cola queda vacía. */
     finish({ done, failed, skipped = 0 }) {
+      clearTimeout(paintTimer); paint();
       dismissed = false;
       if (!root) return;
-      const parts = [`${done} subido${done === 1 ? '' : 's'}`];
-      if (failed) parts.push(`${failed} con error`);
-      if (skipped) parts.push(`${skipped} ignorado${skipped === 1 ? '' : 's'}`);
+      const parts = [`${num(done)} subido${done === 1 ? '' : 's'}`];
+      if (failed) parts.push(`${num(failed)} con error`);
+      if (skipped) parts.push(`${num(skipped)} ignorado${skipped === 1 ? '' : 's'}`);
       fill(foot, h('span', { class: failed ? 'bad' : 'ok' }, failed || skipped ? parts.join(', ') : `${parts[0]} correctamente`),
         failed ? h('div', { class: 'upload-foot-acts' },
           h('button', { class: 'btn', type: 'button', onclick: () => controller.skip() }, 'Ignorar fallidos'),
           h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { fill(foot); controller.retryFailed(); } }, 'Reintentar')) : null);
     },
     /** Cierra el panel pasados `ms` (si no hay errores que revisar ni subidas nuevas). */
-    closeLater(ms = 2200) { cancelClose(); timer = setTimeout(() => { if (!controller.running()) close(); }, ms); },
-    clearFoot: () => foot && fill(foot),
+    closeLater(ms = 2200) { clearTimeout(closeTimer); closeTimer = setTimeout(() => { if (!controller.queue().running) close(); }, ms); },
+    clearFoot: () => root && fill(foot),
   };
 }
