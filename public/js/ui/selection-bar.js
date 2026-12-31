@@ -10,6 +10,7 @@ import { editTagsBulk } from './tag-editor.js';
 import { chooseCover, removeCovers } from './cover-assign.js';
 import { chooseFolderImage, removeFolderImages } from './folder-image.js';
 import { colorFolders, iconFolders, removeIconFolders, defaultIconFolders } from './folder-bulk.js';
+import { canGroup, chooseGroup } from '../features/folder-groups/actions.js';
 import { split, selecting, bulk, confirmDelete, zip, clearSelection, selectAll } from './selection.js';
 import { pop } from './pop.js';
 
@@ -37,6 +38,7 @@ function actions({ files, folders }) {
       { label: 'Icono de carpeta normal', icon: 'folder', run: async () => finish(await defaultIconFolders(selectedFolders())) },
       { label: 'Quitar icono', icon: 'ban', run: async () => finish(await removeIconFolders(selectedFolders())) },
     ] });
+    if (canGroup()) list.push({ id: 'group', label: 'Grupo', icon: 'separator', run: async () => finish(await chooseGroup(selectedFolders())) });
     list.push({ id: 'bg', label: 'Fondo', icon: 'image', menu: () => [
       { label: 'Poner imagen de fondo…', icon: 'image', run: async () => finish(await chooseFolderImage(selectedFolders())) },
       { label: 'Quitar imagen de fondo', icon: 'close', run: async () => { await removeFolderImages(selectedFolders()); clearSelection(); } },

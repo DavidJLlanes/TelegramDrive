@@ -50,6 +50,10 @@ html[data-nav="morph"]::view-transition-new(root) { animation: vt-fade-in-plain 
 .sleeve:hover { transform: translateY(-3px); }
 .sleeve:active { transform: translateY(-1px) scale(0.975); transition-duration: 0.1s; }
 .tile:active { transform: scale(0.97); transition-duration: 0.1s; }
+/* Una fila ocupa todo el ancho: al encogerla, su borde derecho se movía decenas de píxeles y el «⋮» se escapaba del ratón antes de soltar
+   (el clic se perdía). Las filas no se encogen, y pulsar un botón de dentro nunca mueve la tarjeta. */
+.view-list .sleeve:is(:hover, :active), .view-list .tile:active, .sleeve:has(button:active), .tile:has(button:active) { transform: none; }
+@media (hover: hover) { .sleeves:not(.view-list) .sleeve:has(button:active) { transform: translateY(-3px); } } /* se queda como estaba con el ratón encima */
 .tile .cover { transition: box-shadow 0.3s var(--out); }
 .input { transition: border-color 0.2s var(--out), box-shadow 0.3s var(--out), background-color 0.2s var(--out); }
 .check, .play-badge, .more { transition: opacity 0.22s var(--out), transform 0.45s var(--spring), background-color 0.2s var(--out); }

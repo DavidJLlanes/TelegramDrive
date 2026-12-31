@@ -33,7 +33,7 @@ export async function loadPath(path = appState.get().path, { again = false } = {
   const { sort } = appState.get();
   const cached = cachedList(path, sort); // lo último visto se pinta ya, sin esqueleto ni parpadeo
   appState.set({ section: 'files', selected: [], selectMode: false, path, loadingMore: false, query: '', results: null, found: null,
-    failed: null, ...(cached ? { folders: cached.folders, files: cached.files, total: cached.total, loading: false } : { loading: true }) });
+    failed: null, ...(cached ? { folders: cached.folders, groups: cached.groups ?? [], files: cached.files, total: cached.total, loading: false } : { loading: true }) });
   try {
     const data = await api.list(path, { sort, limit: PAGE });
     if (mine !== token) return;
@@ -44,7 +44,7 @@ export async function loadPath(path = appState.get().path, { again = false } = {
       api.folders().then(({ folders }) => appState.set({ folderPaths: folders })).catch(() => {});
       return;
     }
-    appState.set({ path: data.path, folders: data.folders, files: data.files, total: data.total, loading: false });
+    appState.set({ path: data.path, folders: data.folders, groups: data.groups ?? [], files: data.files, total: data.total, loading: false });
     api.folders().then(({ folders }) => appState.set({ folderPaths: folders })).catch(() => {});
   } catch (err) {
     if (mine !== token) return;
@@ -56,7 +56,7 @@ export async function loadPath(path = appState.get().path, { again = false } = {
       retryTimer = setTimeout(retryPath, wait);
       if (cached) return;
     }
-    appState.set({ loading: false, folders: [], files: [], total: 0, failed: err.status ? err.message : 'No hay conexión con el servidor.' });
+    appState.set({ loading: false, folders: [], groups: [], files: [], total: 0, failed: err.status ? err.message : 'No hay conexión con el servidor.' });
   }
 }
 

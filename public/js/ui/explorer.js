@@ -12,6 +12,7 @@ import { fileCard, folderCard } from './explorer-cards.js';
 import { listHead } from './list-head.js';
 import { markPlaying, markSelected } from './live-marks.js';
 import { renderResults } from './search-results.js';
+import { folderSections } from '../features/folder-groups/layout.js';
 import { selecting } from './selection.js';
 import { sortFiles } from './sorting.js';
 
@@ -78,7 +79,7 @@ export function renderExplorer(container) {
   const both = s.folders.length > 0 && files.length > 0;
   if (s.folders.length) {
     if (both) container.append(h('h2', { class: 'section-title' }, 'Carpetas'));
-    container.append(folderGrid(s.folders, s.view));
+    container.append(...folderSections(s, (folders) => folderGrid(folders, s.view)));
   }
   if (files.length) {
     if (both) container.append(h('h2', { class: 'section-title' }, 'Archivos'));
@@ -89,7 +90,7 @@ export function renderExplorer(container) {
 }
 
 // Lo que obliga a rehacer la lista. El resto (qué suena, qué está marcado, más páginas) se actualiza sobre lo ya pintado.
-const STRUCTURE = ['failed', 'section', 'path', 'folders', 'results', 'found', 'sort', 'view', 'filters', 'loading', 'offlineTick'];
+const STRUCTURE = ['failed', 'section', 'path', 'folders', 'groups', 'results', 'found', 'sort', 'view', 'filters', 'loading', 'offlineTick'];
 const extended = (a, b) => b.length > a.length && (!a.length || (a[0] === b[0] && a.at(-1) === b[a.length - 1]));
 
 /** Aplica los cambios de `prev` a `s` tocando solo las tarjetas afectadas. Devuelve false si hay que pintar la lista de nuevo. */

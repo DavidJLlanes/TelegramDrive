@@ -5,6 +5,7 @@ import { appState, prefs } from '../core/store.js';
 import { reload } from '../core/drive.js';
 import { explorerTools } from '../core/explorer-ext.js';
 import { pickFiles } from '../features/uploads/index.js';
+import { canGroup, newGroup } from '../features/folder-groups/actions.js';
 import { createFolder } from './actions.js';
 import { openMenu } from './menu.js';
 import { compact } from './search-bar.js';
@@ -32,6 +33,7 @@ function moreItems() {
     ...(compact() ? [...sortItems(), 'sep', { label: viewLabel(s), icon: viewIcon(s), run: toggleView }] : []),
     ...(some ? [{ label: 'Seleccionar', icon: 'check', run: startSelecting }, { label: 'Seleccionar todo', icon: 'checklist', run: selectAll }] : []),
     ...(s.results === null ? ['sep', { label: 'Subir archivos', icon: 'upload', run: () => pickFiles() }, { label: 'Nueva carpeta', icon: 'folderPlus', run: createFolder }] : []),
+    ...(canGroup(s) ? [{ label: 'Nuevo separador', icon: 'separator', run: () => newGroup() }] : []),
   ];
 }
 

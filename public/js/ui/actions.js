@@ -15,6 +15,7 @@ import { shareItem } from './share-dialog.js';
 import { pickFolderStyle } from './folder-color.js';
 import { rescanCovers } from './cover-rescan.js';
 import { chooseFolderImage, removeFolderImages } from './folder-image.js';
+import { canGroup, chooseGroup } from '../features/folder-groups/actions.js';
 import { extraFileMenu } from '../core/explorer-ext.js';
 
 async function guarded(fn, okMessage) {
@@ -87,6 +88,7 @@ export function folderMenu(folder) {
       const style = await pickFolderStyle(folder);
       if (style && (style.color !== (folder.color ?? -1) || style.icon !== (folder.icon || ''))) guarded(() => api.setFolderStyle(folder.path, style), 'Carpeta actualizada');
     } },
+    ...(canGroup() && appState.get().folders.some((f) => f.id === folder.id) ? [{ label: 'Grupo…', icon: 'separator', run: () => chooseGroup([folder]) }] : []),
     { label: 'Editar etiquetas de la carpeta…', more: true, icon: 'tag', run: () => editTagsBulk({ folders: [folder.path] }) },
     { label: 'Descargar como ZIP', quick: 'Descargar', icon: 'archive', run: () => downloadZip({ path: folder.path }) },
     { label: 'Compartir como ZIP…', quick: 'Compartir', icon: 'share', run: () => shareItem({ kind: 'folder', target: folder.path, label: folder.name }) },

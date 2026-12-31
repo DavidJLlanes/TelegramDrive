@@ -30,8 +30,9 @@ function makeDraggable(el, key) {
   el.addEventListener('dragend', () => { current = null; el.classList.remove('dragging'); document.querySelectorAll('.drop-target').forEach((n) => n.classList.remove('drop-target')); });
 }
 
-function makeTarget(el, path) {
-  const accepts = () => current && canDrop(current, path);
+/** Zona donde soltar lo arrastrado: `accepts(payload)` decide si vale y `onDrop(payload)` lo recibe. */
+function dropZone(el, accept, onDrop) {
+  const accepts = () => current && accept(current);
   el.addEventListener('dragover', (e) => { if (accepts()) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; el.classList.add('drop-target'); } });
   el.addEventListener('dragleave', () => el.classList.remove('drop-target'));
   el.addEventListener('drop', (e) => {
@@ -39,9 +40,12 @@ function makeTarget(el, path) {
     e.preventDefault(); e.stopPropagation();
     el.classList.remove('drop-target');
     const payload = current; current = null;
-    move(payload, path);
+    onDrop(payload);
   });
 }
+const makeTarget = (el, path) => dropZone(el, (p) => canDrop(p, path), (p) => move(p, path));
+/** Zona que solo admite carpetas (recibe sus rutas). */
+export const dropFolders = (el, accept, onDrop) => dropZone(el, (p) => !p.files.length && accept(p.folders), (p) => onDrop(p.folders));
 
 addCardEnhancer((el, item, kind) => {
   if (kind === 'file') { makeDraggable(el, `f:${item.id}`); return; }

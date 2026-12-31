@@ -80,6 +80,7 @@ export class Catalog {
       path: this.tree.pathOf(id),
       total: rows.length,
       folders: this.tree.childrenOf(id).map((f) => this.#folderDto(f)),
+      groups: this.folderGroups?.of(id) ?? [], // separadores (features/folder-groups)
       files: rows.slice(start, start + size).map((r) => this.toDto(r, paths)),
     };
   }

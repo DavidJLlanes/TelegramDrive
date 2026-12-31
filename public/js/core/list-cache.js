@@ -23,9 +23,9 @@ export function cachedList(path, sort) {
 export function storeList(path, sort, data) {
   const all = load();
   const key = id(path, sort);
-  const entry = { folders: data.folders, files: data.files.slice(0, MAX_FILES), total: data.total, at: Date.now() };
+  const entry = { folders: data.folders, groups: data.groups ?? [], files: data.files.slice(0, MAX_FILES), total: data.total, at: Date.now() };
   const before = all[key];
-  const changed = !before || JSON.stringify([before.folders, before.files, before.total]) !== JSON.stringify([entry.folders, entry.files, entry.total]);
+  const changed = !before || JSON.stringify([before.folders, before.groups ?? [], before.files, before.total]) !== JSON.stringify([entry.folders, entry.groups, entry.files, entry.total]);
   all[key] = entry;
   const keys = Object.keys(all).sort((a, b) => all[b].at - all[a].at);
   keys.slice(MAX_PATHS).forEach((k) => delete all[k]);

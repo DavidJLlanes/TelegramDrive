@@ -20,6 +20,7 @@ import musicDownloads from './music-downloads/index.js';
 import coverRescan from './cover-rescan/index.js';
 import coverAssign from './cover-assign/index.js';
 import folderImages from './folder-images/index.js';
+import folderGroups from './folder-groups/index.js';
 import insights from './insights/index.js';
 
 const FEATURES = [
@@ -37,6 +38,7 @@ const FEATURES = [
   coverRescan,
   coverAssign,
   folderImages,
+  folderGroups,
   insights,
 ];
 
