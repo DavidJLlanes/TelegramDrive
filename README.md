@@ -44,7 +44,7 @@ Android y escritorio: carpetas, subida/descarga, música con biblioteca, vídeo,
   vista previa, letras).
 - **Móvil**: barra inferior (Archivos, Música, Fotos, Buscar, Menú), cabecera que se encoge al bajar y menús como hojas inferiores que se cierran
   arrastrándolas. Las casillas de selección solo aparecen con una pulsación larga o desde «⋯ → Seleccionar».
-- **Búsqueda única** (`Ctrl/⌘ K` en escritorio): carpetas, artistas, álbumes, canciones, fotos, vídeos y documentos, con búsquedas recientes.
+- **Búsqueda única** (`Ctrl/⌘ K` en escritorio): carpetas, artistas, álbumes, canciones, fotos, vídeos y documentos, con búsquedas recientes. Se puede acotar a *Archivos* o *Carpetas* (solo por nombre) y a *Álbumes* o *Artistas* (solo por etiquetas ID3).
 - **Apariencia** automática, clara u oscura en Configuración, y **estados vacíos y esqueletos de carga** en todas las pantallas.
 - **Listas virtualizadas**: solo existen en la página las tarjetas cercanas a lo que se ve (`ui/chunked-list.js`).
 - **Frontend sin build**: HTML + CSS + módulos ES nativos. Cero dependencias en el navegador.

@@ -15,7 +15,7 @@ export function driveRoutes({ catalog, tg }) {
     const { path = '/', sort, offset, limit, kind } = req.query;
     res.json(catalog.list(path, { sort, offset, limit, kind }));
   });
-  router.get('/search', (req, res) => res.json(catalog.search(req.query.q ?? '')));
+  router.get('/search', (req, res) => res.json(catalog.search(req.query.q ?? '', req.query.in || 'all')));
   router.get('/folders', (_req, res) => res.json({ folders: catalog.folderPaths() }));
   router.get('/stats', (_req, res) => res.json(catalog.stats()));
 

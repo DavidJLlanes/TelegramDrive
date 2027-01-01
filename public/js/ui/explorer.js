@@ -90,7 +90,7 @@ export function renderExplorer(container) {
 }
 
 // Lo que obliga a rehacer la lista. El resto (qué suena, qué está marcado, más páginas) se actualiza sobre lo ya pintado.
-const STRUCTURE = ['failed', 'section', 'path', 'folders', 'groups', 'results', 'found', 'sort', 'view', 'filters', 'loading', 'offlineTick'];
+const STRUCTURE = ['failed', 'section', 'path', 'folders', 'groups', 'results', 'found', 'searchIn', 'sort', 'view', 'filters', 'loading', 'offlineTick'];
 const extended = (a, b) => b.length > a.length && (!a.length || (a[0] === b[0] && a.at(-1) === b[a.length - 1]));
 
 /** Aplica los cambios de `prev` a `s` tocando solo las tarjetas afectadas. Devuelve false si hay que pintar la lista de nuevo. */

@@ -34,7 +34,7 @@ export const api = {
   login: (password, code) => request('auth/login', { method: 'POST', body: { password, code } }),
   logout: () => request('auth/logout', { method: 'POST' }),
   list: (path, opts = {}) => request('list', { query: { path, ...opts } }),
-  search: (q) => request('search', { query: { q } }),
+  search: (q, scope = 'all') => request('search', { query: { q, in: scope } }),
   folders: () => request('folders'),
   stats: () => request('stats'),
   queue: (path, recursive = true, opts = {}) => request('queue', { query: { path, recursive: recursive ? 1 : 0, ...opts } }),

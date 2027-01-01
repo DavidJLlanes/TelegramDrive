@@ -98,10 +98,18 @@ export function search(query) {
   searchTimer = setTimeout(() => runSearch(q), 250);
 }
 
+/** Cambia en qué se busca y repite la búsqueda que haya escrita. */
+export function setSearchScope(searchIn) {
+  appState.set({ searchIn, selected: [], selectMode: false });
+  const q = appState.get().query.trim();
+  if (q.length > 1) { clearTimeout(searchTimer); runSearch(q); }
+}
+
 async function runSearch(q) {
+  const { searchIn } = appState.get();
   try {
-    const { files, folders, albums, artists } = await api.search(q);
-    if (appState.get().query.trim() === q) appState.set({ results: files, found: { folders, albums, artists } });
+    const { files, folders, albums, artists } = await api.search(q, searchIn);
+    if (appState.get().query.trim() === q && appState.get().searchIn === searchIn) appState.set({ results: files, found: { folders, albums, artists } });
   } catch (err) { toastError(err); }
 }
 

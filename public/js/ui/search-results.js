@@ -1,11 +1,14 @@
 // Resultados de la búsqueda única, agrupados: carpetas, artistas, álbumes, canciones, fotos, vídeos y documentos.
 import { h } from '../core/dom.js';
+import { SEARCH_SCOPES } from '../core/search-scopes.js';
 import { rememberSearch } from '../core/recent-searches.js';
 import { explorerBars } from '../core/explorer-ext.js';
 import { isActive } from '../features/filters/predicates.js';
 import { albumCard, artistCard } from './cards.js';
 import { emptyBlock } from './empty.js';
 import { listHead } from './list-head.js';
+import { searchScope } from './search-scope.js';
+import { setSearchScope } from '../core/drive.js';
 
 const KINDS = [['audio', 'Canciones'], ['image', 'Fotos'], ['video', 'Vídeos'], ['file', 'Documentos']];
 
@@ -13,9 +16,12 @@ export function renderResults(container, s, { files, folderGrid, fileList }) {
   const filtering = s.filters ? isActive(s.filters) : false; // con filtros de archivo puestos solo se enseñan archivos
   const found = filtering || !s.found ? { folders: [], albums: [], artists: [] } : s.found;
   const title = (text) => container.append(h('h2', { class: 'section-title' }, text));
-  container.append(...(s.results.length ? explorerBars(s) : []));
+  const music = s.searchIn === 'album' || s.searchIn === 'artist'; // ahí todo son canciones: el filtro por tipo sobra
+  container.append(searchScope(), ...(s.results.length && (!music || filtering) ? explorerBars(s) : []));
   if (!files.length && !found.folders.length && !found.albums.length && !found.artists.length) {
-    container.append(emptyBlock({ glyph: 'search', title: 'Sin resultados', text: filtering ? 'Cambia o quita algún filtro para ver más.' : 'Prueba con otro nombre o una parte del mismo.' }));
+    const label = SEARCH_SCOPES.find(([id]) => id === s.searchIn)?.[1].toLowerCase();
+    container.append(emptyBlock({ glyph: 'search', title: 'Sin resultados', text: filtering ? 'Cambia o quita algún filtro para ver más.' : s.searchIn === 'all' ? 'Prueba con otro nombre o una parte del mismo.' : `Nada en ${label} con ese texto.`,
+      actions: !filtering && s.searchIn !== 'all' ? [{ label: 'Buscar en todo', icon: 'search', primary: true, run: () => setSearchScope('all') }] : undefined }));
     return;
   }
   if (found.folders.length) { title('Carpetas'); container.append(folderGrid(found.folders, s.view)); }

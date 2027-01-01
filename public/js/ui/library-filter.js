@@ -1,4 +1,6 @@
 // Filtro de la biblioteca con la barra de búsqueda: solo mira las etiquetas ID3 (nunca el nombre del archivo).
+import { scopePlaceholder } from '../core/search-scopes.js';
+
 const fold = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Qué etiquetas cuentan en cada vista
@@ -22,7 +24,7 @@ export const filterTracks = (tracks, q) => (q ? tracks.filter((t) => matches(tra
 
 /** Texto del buscador según la vista. */
 export function searchPlaceholder(s) {
-  if (s.section !== 'library') return 'Buscar en todo…';
+  if (s.section !== 'library') return scopePlaceholder(s.searchIn);
   return {
     artists: 'Buscar artista…', genres: 'Buscar género…', playlists: 'Buscar lista…',
     artist: 'Buscar álbum…', genre: 'Buscar álbum o artista…',

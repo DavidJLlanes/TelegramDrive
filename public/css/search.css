@@ -22,3 +22,15 @@
 .chunks:has(> .view-list) { gap: 4px; }
 .chunks:has(> .track-list) { gap: 2px; }
 .chunks:has(> .cards) { gap: 24px; }
+
+/* Dónde se busca: una fila que se desliza si no cabe */
+.search-in { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.search-in::-webkit-scrollbar { display: none; }
+.search-in > * { flex: none; }
+.search-in > span { margin-right: 4px; color: var(--muted); font-size: var(--fs-md); font-weight: 600; }
+@media (max-width: 900px) {
+  .search-in { margin: 0 -16px 16px; padding: 0 16px; }
+  .search-in > span { display: none; }
+  .search-in { gap: 6px; }
+  .search-in .fl-chip { min-height: 40px; padding: 6px 10px; font-size: var(--fs-sm); } /* los cinco caben en un móvil normal */
+}

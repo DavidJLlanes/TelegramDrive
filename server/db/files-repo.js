@@ -6,6 +6,8 @@ export const COLS = 'msg_id AS id, folder, name, size, mime, kind, date, thumb, 
 const marks = (n) => Array(n).fill('?').join(',');
 const parse = (json) => { try { return json ? JSON.parse(json) : {}; } catch { return {}; } };
 
+const likeKey = (query) => `%${searchKey(query).replace(/[\\%_]/g, '\\$&')}%`;
+
 export class FilesRepo {
   constructor(db) { this.db = db; }
 
@@ -45,8 +47,28 @@ export class FilesRepo {
 
   /** Busca por nombre de archivo y por etiquetas (título, artista, álbum). */
   search(query, limit) {
-    const like = `%${searchKey(query).replace(/[\\%_]/g, '\\$&')}%`;
+    const like = likeKey(query);
     return this.db.stmt(`SELECT ${COLS} FROM files WHERE hidden = 0 AND (key LIKE ? ESCAPE '\\' OR tkey LIKE ? ESCAPE '\\') LIMIT ?`).all(like, like, limit);
+  }
+
+  /** Solo por nombre de archivo (las etiquetas no cuentan). */
+  searchNames(query, limit) {
+    return this.db.stmt(`SELECT ${COLS} FROM files WHERE hidden = 0 AND key LIKE ? ESCAPE '\\' ORDER BY name LIMIT ?`).all(likeKey(query), limit);
+  }
+
+  /** Valores distintos de una etiqueta ('album' | 'artist') que contienen el texto, sin distinguir acentos ni mayúsculas. */
+  tagValues(tag, query) {
+    const q = searchKey(query);
+    return this.db.stmt(`SELECT DISTINCT ${tag} AS value FROM files WHERE kind = 'audio' AND hidden = 0 AND tkey LIKE ? ESCAPE '\\'`).all(likeKey(q))
+      .map((r) => r.value).filter((v) => searchKey(v).includes(q));
+  }
+
+  /** Canciones con alguno de esos valores exactos en alguna de esas etiquetas: { artist: [...], band: [...] }. */
+  withTag(tags, limit) {
+    const parts = Object.entries(tags).map(([tag, values]) => [tag, values.slice(0, 300)]).filter(([, values]) => values.length);
+    if (!parts.length) return [];
+    return this.db.stmt(`SELECT ${COLS} FROM files WHERE kind = 'audio' AND hidden = 0 AND (${parts.map(([tag, values]) => `${tag} IN (${marks(values.length)})`).join(' OR ')})
+      ORDER BY album, disc, track, name LIMIT ?`).all(...parts.flatMap(([, values]) => values), limit);
   }
 
   rename(id, name) {

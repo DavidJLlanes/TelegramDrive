@@ -10,12 +10,13 @@ import { Retag } from './retag.js';
 import { Shares } from './shares.js';
 import { Archive } from './archive.js';
 import { Bulk } from './bulk.js';
+import { createSearch } from './search.js';
 import { Health } from './health.js';
 import { PlaylistsRepo } from '../db/playlists-repo.js';
 import { FolderOps } from './folder-ops.js';
 import { FileOps } from './file-ops.js';
 import { Mutex } from '../utils/mutex.js';
-import { compareNames, searchKey } from '../utils/text.js';
+import { compareNames } from '../utils/text.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { normalizePath } from '../utils/paths.js';
 import { freeBytes, LOW } from '../utils/disk.js';
@@ -26,7 +27,6 @@ const SORTERS = {
   size: (a, b) => b.size - a.size || compareNames(a.name, b.name),
 };
 const MAX_LIMIT = 5000;
-const MAX_GROUP = 24; // carpetas, álbumes y artistas por búsqueda
 
 /** Fachada: consulta el índice SQLite y delega las modificaciones (que también escriben en Telegram). */
 export class Catalog {
@@ -48,6 +48,9 @@ export class Catalog {
     this.retag = new Retag({ ...shared, library: this.library });
     this.shares = new Shares({ db, files: this.repo, tree: this.tree });
     this.health = new Health({ tg });
+    /** search(texto, ámbito) → { files, folders, albums, artists } */
+    this.search = createSearch({ files: this.repo, tree: this.tree, library: this.library, folderDto: (f) => this.#folderDto(f),
+      fileDtos: (rows) => { const paths = new Map(); return rows.map((r) => this.toDto(r, paths)); } });
     this.archive = new Archive({ tg, tree: this.tree, files: this.repo });
   }
 
@@ -87,21 +90,6 @@ export class Catalog {
 
   #folderDto(f) {
     return { type: 'folder', id: f.id, image: folderImages.stamp(f.id), name: f.name, path: this.tree.pathOf(f.id), color: f.color >= 0 ? f.color : null, inherited: f.color >= 0 ? null : this.tree.inheritedHue(f.id), icon: f.icon || null, music: this.repo.hasAudio(this.tree.subtree(f.id)) };
-  }
-
-  /** Búsqueda única: archivos (por nombre o etiquetas), carpetas, álbumes y artistas. */
-  search(query, limit = 200) {
-    const q = searchKey(String(query)).trim();
-    if (q.length < 2) return { files: [], folders: [], albums: [], artists: [] };
-    const paths = new Map();
-    const hit = (...values) => values.some((v) => searchKey(v ?? '').includes(q));
-    const lib = this.library;
-    return {
-      files: this.repo.search(q, limit).map((r) => this.toDto(r, paths)),
-      folders: this.tree.search(q, MAX_GROUP).map((f) => this.#folderDto(f)),
-      albums: lib.albums().filter((a) => a.album && hit(a.album)).slice(0, MAX_GROUP),
-      artists: lib.artists().filter((a) => hit(a.name)).slice(0, MAX_GROUP),
-    };
   }
 
   getFile(id) {
