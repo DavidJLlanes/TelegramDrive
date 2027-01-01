@@ -65,6 +65,13 @@ export function createQueue() {
       return this.current();
     },
 
+    /** La que sonaría sola al acabar esta, sin pasar a ella. Null si no hay o si aún no se sabe (nueva vuelta aleatoria). */
+    peek() {
+      if (!items.length || repeat === 'one') return null;
+      if (pos + 1 < order.length) return items[order[pos + 1]];
+      return repeat === 'all' && !shuffle ? items[0] : null;
+    },
+
     prev() {
       if (pos > 0) { pos -= 1; return this.current(); }
       if (repeat === 'all' && order.length) { pos = order.length - 1; return this.current(); }

@@ -6,6 +6,7 @@ import { formatTime } from '../core/format.js';
 import { trackTitle, trackSubtitle } from '../core/tags.js';
 import { saveAs } from '../ui/save-as.js';
 import { tint } from '../core/color.js';
+import { Deck } from './deck.js';
 import { createQueue } from './audio-queue.js';
 import { playerMenuButton } from './bar-menu.js';
 import { saveResume, clearResume } from './resume.js';
@@ -43,8 +44,7 @@ function toggleButton(label, name, onclick) {
 }
 
 function build() {
-  audio = new Audio();
-  audio.preload = 'metadata';
+  audio = new Deck();
   // Sin deslizador de volumen (móvil y pantallas estrechas): siempre al 100 % y manda el volumen del sistema.
   audio.volume = matchMedia('(max-width: 900px)').matches ? 1 : prefs.volume;
 
@@ -124,10 +124,10 @@ function paintArt(file) {
   ui.art.append(img);
 }
 
-function go(file, { autoplay = true } = {}) {
+function go(file, { autoplay = true, mix = false } = {}) {
   if (!file) return;
   recovery?.reset();
-  audio.src = trackUrl(file);
+  if (!mix || !audio.mixTo(trackUrl(file))) audio.src = trackUrl(file);
   ui.title.textContent = trackTitle(file);
   ui.sub.textContent = trackSubtitle(file) || `${queue.position} de ${queue.length}`;
   ui.seek.value = 0; fill(ui.seek, 0); ui.cur.textContent = '0:00'; ui.dur.textContent = '0:00';
@@ -148,7 +148,7 @@ const panelApi = {
 };
 
 function stop() {
-  audio.pause(); audio.removeAttribute('src'); audio.load();
+  audio.pause(); audio.removeAttribute('src'); audio.load(); syncPlay(false); // al vaciarlo, el navegador descarta el aviso de «pausa»
   bar.hidden = true;
   document.body.classList.remove('has-player');
   clearResume();
@@ -203,10 +203,10 @@ export const audioControls = {
   active: () => Boolean(bar && !bar.hidden && queue.current()),
   toggle: () => audio && toggle(),
   next: () => audio && go(queue.next()),
-  /** ¿Hay una canción después de esta que sonaría sola al acabar? (No con «repetir una».) */
-  hasNext: () => Boolean(queue.length) && queue.repeat !== 'one' && (queue.position < queue.length || queue.repeat === 'all'),
-  /** Pasa a la siguiente como si la actual hubiera terminado (la usa la mezcla entre canciones). */
-  mixNext: () => { if (!audio || queue.repeat === 'one') return false; const next = queue.next(true); if (!next) return false; go(next); return true; },
+  /** Dirección de la canción que sonaría sola al acabar esta (null si no hay o con «repetir una»). */
+  nextUrl: () => { const next = queue.peek(); return next && trackUrl(next); },
+  /** Pasa a la siguiente dejando que la actual termine de sonar (mezcla entre canciones). */
+  mixNext: () => { if (!queue.peek()) return false; go(queue.next(true), { mix: true }); return true; },
   prev: () => audio && go(queue.prev()),
   seekBy: (seconds) => { if (audio?.duration) audio.currentTime = Math.min(Math.max(audio.currentTime + seconds, 0), audio.duration); },
   volumeBy: (delta) => { audio.volume = Math.min(Math.max(Number(ui.vol.value) + delta, 0), 1); audio.muted = false; ui.vol.value = audio.volume; fill(ui.vol, audio.volume); prefs.save('volume', audio.volume); syncVolume(); },

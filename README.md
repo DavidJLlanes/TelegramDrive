@@ -218,8 +218,9 @@ Ver `deploy/`. Resumen: `bash deploy/deploy.sh` y bloque `location /telegram/` d
 - Subir una colección grande: sube la carpeta entera con **Subir → Subir carpeta**; las subidas van de 3 en 3, con reintentos si se corta la conexión.
 - **Fotos**: la línea de tiempo lee el EXIF de los JPEG en segundo plano (solo la cabecera de cada uno); PNG, HEIC y similares se
   ordenan por su fecha de subida. El mapa es un enlace a OpenStreetMap: la CSP impide cargar teselas dentro de la app.
-- **Ecualizador**: usa Web Audio y está desactivado por defecto; en iPhone/iPad puede cortar la música con la pantalla bloqueada. El
-  fundido es «baja al final, sube al principio» (no solapa canciones) y no tiene efecto en iOS, donde el volumen es de solo lectura.
+- **Ecualizador**: usa Web Audio y está desactivado por defecto; en iPhone/iPad puede cortar la música con la pantalla bloqueada. La
+  mezcla entre canciones usa dos elementos de audio (`players/deck.js`): la siguiente se carga 20 s antes y se solapa con el final de la
+  actual. No tiene efecto en iOS, donde el volumen es de solo lectura.
 - **Compartir hacia la app** solo funciona en Android/Chrome con la PWA instalada (iOS no admite *share target*).
 - **Límite de 48 h de Telegram**: Telegram no deja editar mensajes de más de 48 horas, y *enviar a la papelera* edita el pie del archivo. Para
   esos archivos la app ofrece **eliminarlos definitivamente** (con confirmación) en lugar de mandarlos a la papelera. Renombrar o mover archivos

@@ -5,7 +5,7 @@ import { audioControls } from '../../players/audio-player.js';
 import { addPlayerMenuItem } from '../../players/bar-menu.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { createEq } from './eq.js';
-import { createMixer, volumeWritable } from './mixer.js';
+import { volumeWritable } from './mixer.js';
 import { createCrossfade } from './crossfade.js';
 import { createNormalizer } from './normalize.js';
 import { createFxPanel } from './panel.js';
@@ -20,9 +20,8 @@ const canMix = volumeWritable();
 
 onAudioReady((audio, bar) => {
   const eq = createEq(audio);
-  const mixer = createMixer(audio);
-  createCrossfade(audio, mixer, { seconds: () => settings.fade, supported: canMix, hasNext: audioControls.hasNext, mixNext: audioControls.mixNext });
-  const norm = createNormalizer(audio, mixer, { enabled: () => settings.normalize, currentId: () => appState.get().playingId });
+  createCrossfade(audio, { seconds: () => settings.fade, supported: canMix, nextUrl: audioControls.nextUrl, mixNext: audioControls.mixNext });
+  const norm = createNormalizer(audio, { enabled: () => settings.normalize, currentId: () => appState.get().playingId });
   let playing = null;
   watch(appState, bar, (s) => { if (s.playingId !== playing) { playing = s.playingId; norm.apply(); } });
   const apply = () => { if (settings.eq && !eq.apply(true, settings.gains)) settings = { ...settings, eq: false }; else if (!settings.eq) eq.apply(false, settings.gains); };
